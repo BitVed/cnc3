@@ -21,7 +21,6 @@ PultWidget::PultWidget(QWidget *parent) :
     gridMain = new QGridLayout;
     gridMain->addLayout(gridControl, 0, 0, Qt::AlignTop | Qt::AlignHCenter);
     gridMain->addLayout(gridView, 0, 1, Qt::AlignTop | Qt::AlignRight);
-//    gridMain->addLayout(gridButton, 1, 1, Qt::AlignRight | Qt::AlignBottom);
 
     this->setLayout(gridMain);
 
@@ -337,40 +336,92 @@ void PultWidget::createView() {
         setMotorView(i, 0);
 
     // Limit Switches
-    labelFWD = new QLabel("FWD");
-    labelREV = new QLabel("REV");
-    labelWB = new QLabel("WB");
-    labelALM = new QLabel("ALM");
-    labelPWR = new QLabel("PWR");
+    labelPWR = new QLabel(tr("Power loss"), this);
+    labelWB  = new QLabel(tr("Wire break"), this);
+    labelFB  = new QLabel(tr("Feed blocked"), this);
+    labelALM = new QLabel(tr("Alarm"), this);
+    labelREV = new QLabel(tr("Reverse limit"), this);
+    labelFWD = new QLabel(tr("Forward limit"), this);
+    labelTO  = new QLabel(tr("Feedback timeout"), this);
 
-    labelFB = new QLabel("FB");
-    labelTO = new QLabel("TO");
+    ledLabels = {
+        labelTO, labelFB, labelPWR, labelALM,
+        labelWB, labelREV, labelFWD
+    };
 
-    checkLabels = {labelTO, labelFB, labelPWR, labelALM, labelWB, labelREV, labelFWD};
+    const QColor red(0xEF, 0x30, 0x30);
+    const QColor amber(0xFF, 0xBF, 0x00);
 
-    checkPWR = new QCheckBox;
-    checkPWR->setEnabled(false);
-    checkFB = new QCheckBox;
-    checkFB->setEnabled(false);
-    checkTO = new QCheckBox;
-    checkTO->setEnabled(false);
-    checkWB = new QCheckBox;
-    checkWB->setEnabled(false);
-    checkALM = new QCheckBox;
-    checkALM->setEnabled(false);
-    checkFWD = new QCheckBox;
-    checkFWD->setEnabled(false);
-    checkREV = new QCheckBox;
-    checkREV->setEnabled(false);
+    ledPWR = new LedIndicator(red, this);
+    ledWB  = new LedIndicator(red, this);
+    ledFB  = new LedIndicator(amber, this);
+    ledALM = new LedIndicator(red, this);
+    ledREV = new LedIndicator(amber, this);
+    ledFWD = new LedIndicator(amber, this);
+    ledTO  = new LedIndicator(red, this);
+
+    QGridLayout* gridLS = new QGridLayout;
+    // gridLS->setHorizontalSpacing(10);
+    // gridLS->setVerticalSpacing(8);
+
+    int row = 0;
+
+    auto addStatus = [&](LedIndicator* led, QLabel* label) {
+        gridLS->addWidget(led, row, 0, Qt::AlignCenter);
+        gridLS->addWidget(label, row, 1, Qt::AlignLeft);
+        ++row;
+    };
+
+    addStatus(ledPWR, labelPWR);
+    addStatus(ledWB, labelWB);
+
+#ifndef STONE
+    addStatus(checkTO, labelTO);
+#else
+    ledTO->hide();
+    labelTO->hide();
+#endif
+
+    addStatus(ledFB, labelFB);
+    addStatus(ledALM, labelALM);
+    addStatus(ledREV, labelREV);
+    addStatus(ledFWD, labelFWD);
+
+    // Limit Switches
+    // labelFWD = new QLabel("FWD");
+    // labelREV = new QLabel("REV");
+    // labelWB = new QLabel("WB");
+    // labelALM = new QLabel("ALM");
+    // labelPWR = new QLabel("PWR");
+
+    // labelFB = new QLabel("FB");
+    // labelTO = new QLabel("TO");
+
+    // checkLabels = {labelTO, labelFB, labelPWR, labelALM, labelWB, labelREV, labelFWD};
+
+    // checkPWR = new QCheckBox;
+    // checkPWR->setEnabled(false);
+    // checkFB = new QCheckBox;
+    // checkFB->setEnabled(false);
+    // checkTO = new QCheckBox;
+    // checkTO->setEnabled(false);
+    // checkWB = new QCheckBox;
+    // checkWB->setEnabled(false);
+    // checkALM = new QCheckBox;
+    // checkALM->setEnabled(false);
+    // checkFWD = new QCheckBox;
+    // checkFWD->setEnabled(false);
+    // checkREV = new QCheckBox;
+    // checkREV->setEnabled(false);
 
     //
-    QGridLayout *gridLS = new QGridLayout;
+    // QGridLayout *gridLS = new QGridLayout;
 
     gridLS->addWidget(labelPWR, 0, 0, Qt::AlignCenter);
-    gridLS->addWidget(checkPWR, 1, 0, Qt::AlignCenter);
+    gridLS->addWidget(ledPWR, 1, 0, Qt::AlignCenter);
 
     gridLS->addWidget(labelWB, 0, 1, Qt::AlignCenter);
-    gridLS->addWidget(checkWB, 1, 1, Qt::AlignCenter);
+    gridLS->addWidget(ledWB, 1, 1, Qt::AlignCenter);
 
 #ifndef STONE
     gridLS->addWidget(labelTO, 0, 2, Qt::AlignCenter);
@@ -378,16 +429,16 @@ void PultWidget::createView() {
 #endif
 
     gridLS->addWidget(labelFB, 0, 3, Qt::AlignCenter);
-    gridLS->addWidget(checkFB, 1, 3, Qt::AlignCenter);
+    gridLS->addWidget(ledFB, 1, 3, Qt::AlignCenter);
 
     gridLS->addWidget(labelALM, 0, 4, Qt::AlignCenter);
-    gridLS->addWidget(checkALM, 1, 4, Qt::AlignCenter);
+    gridLS->addWidget(ledALM, 1, 4, Qt::AlignCenter);
 
     gridLS->addWidget(labelREV, 0, 5, Qt::AlignCenter);
-    gridLS->addWidget(checkREV, 1, 5, Qt::AlignCenter);
+    gridLS->addWidget(ledREV, 1, 5, Qt::AlignCenter);
 
     gridLS->addWidget(labelFWD, 0, 6, Qt::AlignCenter);
-    gridLS->addWidget(checkFWD, 1, 6, Qt::AlignCenter);
+    gridLS->addWidget(ledFWD, 1, 6, Qt::AlignCenter);
 
     // ADC
     labelGap = new QLabel(tr("Discharge Gap") + ": ");
@@ -427,14 +478,14 @@ void PultWidget::createView() {
 #ifdef STONE
     btnStart->setStatusTip(tr("Move forward a distance dX, dY"));
 #else
-    btnFwd->setStatusTip(tr("Move forward a distance dX, dY, dU, dV"));
+    btnStart->setStatusTip(tr("Move forward a distance dX, dY, dU, dV"));
 #endif
 
     btnReverse = new QPushButton(tr("Reverse"));
 #ifdef STONE
     btnReverse->setStatusTip(tr("Move backward a distance -dX, -dY"));
 #else
-    btnRev->setStatusTip(tr("Move backward a distance -dX, -dY, -dU, -dV"));
+    btnReverse->setStatusTip(tr("Move backward a distance -dX, -dY, -dU, -dV"));
 #endif
 
     btnCancel = new QPushButton(tr("Cancel"));
@@ -520,6 +571,13 @@ void PultWidget::createView() {
 #endif
 
     gridView->addLayout(gridLS, 10, 0, 1, 5, Qt::AlignRight);
+
+    QWidget* statusPanel = new QWidget(this);
+    gridLS->setContentsMargins(0, 0, 0, 0);
+    statusPanel->setLayout(gridLS);
+    statusPanel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+
+    gridView->addWidget(statusPanel, 10, 0, 1, 5, Qt::AlignRight);
 
 #ifndef STONE
     gridView->addLayout(gridAdc, 11, 0, 1, 5, Qt::AlignRight);
@@ -678,13 +736,13 @@ QGroupBox* PultWidget::groupLabelNum(QLabel* label, QDoubleSpinBox* num) {
 
 // Limit switches
 void PultWidget::setLimitSwitches(CncLimitSwitches ls) {
-    checkFWD->setChecked(ls.limsw_fwd);
-    checkREV->setChecked(ls.limsw_rev);
-    checkALM->setChecked(ls.limsw_alm);
-    checkWB->setChecked(ls.wire_break);
-    checkPWR->setChecked(ls.pwr);
-    checkFB->setChecked(ls.fb);
-    checkTO->setChecked(ls.fb_to);
+    ledFWD->setChecked(ls.limsw_fwd);
+    ledREV->setChecked(ls.limsw_rev);
+    ledALM->setChecked(ls.limsw_alm);
+    ledWB->setChecked(ls.wire_break);
+    ledPWR->setChecked(ls.pwr);
+    ledFB->setChecked(ls.fb);
+    ledTO->setChecked(ls.fb_to);
 }
 
 void PultWidget::setLimitSwitches(bool fwd, bool rev, bool alarm, bool wire_break, bool pwr, bool feedback, bool fb_timeout) {
@@ -818,8 +876,15 @@ void PultWidget::setFontPointSize(int pointSize) {
     for (QLabel* lbl: posLabelsSmall)
         setFontPointSize(lbl, pointSize * 0.8);
 
-    for (QLabel* o: checkLabels)
-        setFontPointSize(o, pointSize);
+    for (QLabel* o: ledLabels)
+        setFontPointSize(o, pointSize * 1.3);
+
+    for (LedIndicator* led : {
+             ledPWR, ledWB, ledFB, ledALM,
+             ledREV, ledFWD, ledTO
+         }) {
+        setFontPointSize(led, pointSize * 1.3);
+    }
 
     for (QLabel* o: adcLabels)
         setFontPointSize(o, pointSize);

@@ -77,6 +77,7 @@ SOURCES += \
     gframe.cpp \
     gcode.cpp \
     layer_dialog.cpp \
+    led_indicator.cpp \
     main.cpp \
     mainwindow.cpp \
     cnc_test.cpp \
@@ -155,6 +156,7 @@ HEADERS += \
     gframe.h \
     gcode.h \
     layer_dialog.h \
+    led_indicator.h \
     main.h \
     mainwindow.h \
     motor_record.h \

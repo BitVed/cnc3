@@ -12,6 +12,7 @@
 #include <QCheckBox>
 
 #include "cnc_context.h"
+#include "led_indicator.h"
 
 class PultWidget : public QWidget {
     Q_OBJECT
@@ -52,8 +53,14 @@ public:
     std::vector<QRadioButton*> radioAll;
 
     QLabel *labelTO = nullptr, *labelFB = nullptr, *labelPWR = nullptr, *labelALM = nullptr, *labelWB = nullptr, *labelREV = nullptr, *labelFWD = nullptr;
-    std::vector<QLabel*> checkLabels;
-    QCheckBox *checkTO = nullptr, *checkFB = nullptr, *checkPWR = nullptr, *checkALM = nullptr, *checkWB = nullptr, *checkREV = nullptr, *checkFWD = nullptr;
+    std::vector<QLabel*> ledLabels;
+    LedIndicator    *ledTO = nullptr,
+                    *ledFB = nullptr,
+                    *ledPWR = nullptr,
+                    *ledALM = nullptr,
+                    *ledWB = nullptr,
+                    *ledREV = nullptr,
+                    *ledFWD = nullptr;
 
     QLabel *labelGap = nullptr, *labelRev = nullptr, *labelWorkpiece = nullptr, *labelWire = nullptr, *labelHV = nullptr, *labelShunt = nullptr;
     std::vector<QLabel*> adcLabels;
