@@ -338,11 +338,11 @@ void PultWidget::createView() {
     // Limit Switches
     labelPWR = new QLabel(tr("Power loss"), this);
     labelWB  = new QLabel(tr("Wire break"), this);
-    labelFB  = new QLabel(tr("Feed blocked"), this);
+    labelFB  = new QLabel(tr("Feed blocked"), this); // External stop signal for STONE version
     labelALM = new QLabel(tr("Alarm"), this);
     labelREV = new QLabel(tr("Reverse limit"), this);
     labelFWD = new QLabel(tr("Forward limit"), this);
-    labelTO  = new QLabel(tr("Feedback timeout"), this);
+    labelTO  = new QLabel(tr("Short circuit timeout"), this);
 
     ledLabels = {
         labelTO, labelFB, labelPWR, labelALM,

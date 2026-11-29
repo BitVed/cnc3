@@ -16,6 +16,7 @@
 #include "code_editor.h"
 #include "qwt_plot_view.h"
 #include "cnc_context.h"
+#include "led_indicator.h"
 
 class RunWidget : public QWidget {
     Q_OBJECT
@@ -52,8 +53,14 @@ private:
     std::vector<QLabel*> posLabels;
 
     QLabel *labelTO, *labelFB, *labelPWR, *labelALM, *labelWB, *labelREV, *labelFWD;
-    std::vector<QLabel*> checkLabels;
-    QCheckBox *checkTO, *checkFB, *checkPWR, *checkALM, *checkWB, *checkREV, *checkFWD;
+    std::vector<QLabel*> ledLabels;
+    LedIndicator    *ledTO = nullptr,
+                    *ledFB = nullptr,
+                    *ledPWR = nullptr,
+                    *ledALM = nullptr,
+                    *ledWB = nullptr,
+                    *ledREV = nullptr,
+                    *ledFWD = nullptr;
     QGridLayout *gridLS;
     QGridLayout *gridText, *gridState, *gridButton, *gridMain;
 

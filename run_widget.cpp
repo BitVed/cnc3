@@ -1,7 +1,7 @@
 #include "run_widget.h"
 #include <QDebug>
 #include <QList>
-#include "program_param.h"
+//#include "program_param.h"
 #include <cmath>
 #include "aux_items.h"
 
@@ -151,57 +151,62 @@ void RunWidget::createState() {
     setEncoderLabels(1, 0);
 
     // Limit Switches
-    labelFWD = new QLabel("FWD");
-    labelREV = new QLabel("REV");
-    labelWB = new QLabel("WB");
-    labelALM = new QLabel("ALM");
-    labelPWR = new QLabel("PWR");
+    labelPWR = new QLabel("PWR", this);
+    labelWB  = new QLabel("WB", this);
+    labelFB  = new QLabel("FB", this);
+    labelALM = new QLabel("ALM", this);
+    labelREV = new QLabel("REV", this);
+    labelFWD = new QLabel("FWD", this);
+    labelTO  = new QLabel("TO", this);
 
-    labelFB = new QLabel("FB");
-    labelTO = new QLabel("TO");
+    labelPWR->setToolTip(tr("Power loss"));
+    labelWB->setToolTip(tr("Wire break"));
+    labelFB->setToolTip(tr("Feed blocked"));
+    labelALM->setToolTip(tr("Alarm"));
+    labelREV->setToolTip(tr("Reverse limit"));
+    labelFWD->setToolTip(tr("Forward limit"));
+    labelTO->setToolTip(tr("Short circuit timeout"));
 
-    checkLabels = {labelTO, labelFB, labelPWR, labelALM, labelWB, labelREV, labelFWD};
+    ledLabels = {
+        labelTO, labelFB, labelPWR, labelALM,
+        labelWB, labelREV, labelFWD
+    };
 
-    checkPWR = new QCheckBox;
-    checkPWR->setEnabled(false);
-    checkFB = new QCheckBox;
-    checkFB->setEnabled(false);
-    checkTO = new QCheckBox;
-    checkTO->setEnabled(false);
-    checkWB = new QCheckBox;
-    checkWB->setEnabled(false);
-    checkALM = new QCheckBox;
-    checkALM->setEnabled(false);
-    checkFWD = new QCheckBox;
-    checkFWD->setEnabled(false);
-    checkREV = new QCheckBox;
-    checkREV->setEnabled(false);
+    const QColor red(0xEF, 0x30, 0x30);
+    const QColor amber(0xFF, 0xBF, 0x00);
 
-    //
+    ledPWR = new LedIndicator(red, this);
+    ledWB  = new LedIndicator(red, this);
+    ledFB  = new LedIndicator(amber, this);
+    ledALM = new LedIndicator(red, this);
+    ledREV = new LedIndicator(amber, this);
+    ledFWD = new LedIndicator(amber, this);
+    ledTO  = new LedIndicator(red, this);
+
     gridLS = new QGridLayout;
 
-    gridLS->addWidget(labelPWR, 0, 0, Qt::AlignCenter);
-    gridLS->addWidget(checkPWR, 1, 0, Qt::AlignCenter);
+    int col = 0;
 
-    gridLS->addWidget(labelWB, 0, 1, Qt::AlignCenter);
-    gridLS->addWidget(checkWB, 1, 1, Qt::AlignCenter);
+    auto addStatus = [&](LedIndicator* led, QLabel* label) {
+        gridLS->addWidget(label, 0, col, Qt::AlignCenter);
+        gridLS->addWidget(led, 1, col, Qt::AlignCenter);
+        ++col;
+    };
+
+    addStatus(ledPWR, labelPWR);
+    addStatus(ledWB, labelWB);
 
 #ifndef STONE
-    gridLS->addWidget(labelTO, 0, 2, Qt::AlignCenter);
-    gridLS->addWidget(checkTO, 1, 2, Qt::AlignCenter);
+    addStatus(ledTO, labelTO);
+#else
+    ledTO->hide();
+    labelTO->hide();
 #endif
 
-    gridLS->addWidget(labelFB, 0, 3, Qt::AlignCenter);
-    gridLS->addWidget(checkFB, 1, 3, Qt::AlignCenter);
-
-    gridLS->addWidget(labelALM, 0, 4, Qt::AlignCenter);
-    gridLS->addWidget(checkALM, 1, 4, Qt::AlignCenter);
-
-    gridLS->addWidget(labelREV, 0, 5, Qt::AlignCenter);
-    gridLS->addWidget(checkREV, 1, 5, Qt::AlignCenter);
-
-    gridLS->addWidget(labelFWD, 0, 6, Qt::AlignCenter);
-    gridLS->addWidget(checkFWD, 1, 6, Qt::AlignCenter);
+    addStatus(ledFB, labelFB);
+    addStatus(ledALM, labelALM);
+    addStatus(ledREV, labelREV);
+    addStatus(ledFWD, labelFWD);
 
     // ADC
     labelGap = new QLabel(tr("Discharge Gap") + ": ");
@@ -427,8 +432,15 @@ void RunWidget::setFontPointSize(int pointSize) {
     for (QLabel* o: labels)
         setFontPointSize(o, pointSize);
 
-    for (QLabel* o: checkLabels)
+    for (QLabel* o: ledLabels)
         setFontPointSize(o, pointSize);
+
+    for (LedIndicator* led : {
+             ledPWR, ledWB, ledFB, ledALM,
+             ledREV, ledFWD, ledTO
+         }) {
+        setFontPointSize(led, pointSize);
+    }
 
     for (QLabel* o: adcLabels)
         setFontPointSize(o, pointSize);
@@ -480,13 +492,13 @@ void RunWidget::setFontPointSize(int pointSize) {
 }
 
 void RunWidget::setLimitSwitches(CncLimitSwitches ls) {
-    checkFWD->setChecked(ls.limsw_fwd);
-    checkREV->setChecked(ls.limsw_rev);
-    checkALM->setChecked(ls.limsw_alm);
-    checkWB->setChecked(ls.wire_break);
-    checkPWR->setChecked(ls.pwr);
-    checkFB->setChecked(ls.fb);
-    checkTO->setChecked(ls.fb_to);
+    ledFWD->setChecked(ls.limsw_fwd);
+    ledREV->setChecked(ls.limsw_rev);
+    ledALM->setChecked(ls.limsw_alm);
+    ledWB->setChecked(ls.wire_break);
+    ledPWR->setChecked(ls.pwr);
+    ledFB->setChecked(ls.fb);
+    ledTO->setChecked(ls.fb_to);
 }
 
 void RunWidget::setLimitSwitches(bool fwd, bool rev, bool alarm, bool wire_break, bool pwr, bool feedback, bool fb_timeout) {
