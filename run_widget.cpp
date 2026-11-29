@@ -49,7 +49,7 @@ void RunWidget::createButtons() {
     setButtonsEnabled(1, 0, 0, 1);
     setButtonsText({tr("Start"), tr("Back"), tr("Cancel")}, {tr("Start cutting"), tr("Go to back"), tr("Cancel program")});
 
-    labelSpeed = new QLabel(tr("Feed") + ": ");
+    labelSpeed = new QLabel(tr("Feed rate") + ": ");
 
     numSpeed = new QDoubleSpinBox;
     numSpeed->setAccelerated(true);

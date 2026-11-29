@@ -99,7 +99,7 @@ void FormRun::addButtons() {
     m_btnHelp->setStatusTip(tr("Open Help") + "   F1");
     m_btnHelp->setShortcut(QKeySequence::HelpContents);
 
-    m_btnBreak = new QPushButton(tr("WB Ctrl"));
+    m_btnBreak = new QPushButton(tr("WB CTRL"));
     m_btnBreak->setCheckable(true);
     m_btnBreak->setStatusTip(tr("Wire break control on/off"));
     QPalette palButton = m_btnBreak->palette();
@@ -716,9 +716,12 @@ void FormRun::on_btnHome_clicked() {
 }
 
 QString FormRun::addLineNum(QString txt) {
-    QStringList list = txt.split(QRegularExpression(R"(\r\n|\n\r|\n|\r)"));
+    static const QRegularExpression re(R"(\r\n|\n\r|\n|\r)");
+
+    QStringList list = txt.split(re);
     QString res;
     int i = 0;
+
     for (auto it = list.begin(); it != list.end(); ++it, i++)
         res += QString("N%1 %2\n").arg(QString::number(i), *it);
 

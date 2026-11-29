@@ -1,18 +1,21 @@
 #include "pult_widget.h"
+
+#include <cmath>
+
 #include <QDebug>
 #include <QList>
-#include "program_param.h"
-#include <cmath>
+
+//#include "program_param.h"
 
 using namespace std;
 
 PultWidget::PultWidget(QWidget *parent) :
     QWidget(parent)
 {
-    createControl();
     createView();
+    createControl();    
 
-    buttons = {btnFwd, btnRev, btnCopy, btnRemain, btnSet, btnClear, btnScaleReset, btnCancel, btnHold};
+    buttons = {btnStart, btnReverse, btnCopy, btnRemain, btnSet, btnClear, btnScaleReset, btnCancel, btnHold};
 //    setFontPointSize(14);
 
     gridMain = new QGridLayout;
@@ -76,20 +79,6 @@ void PultWidget::createControl() {
     };
 
     /////////////////////////////////
-    btnFwd = new QPushButton(tr("Forward"));
-#ifdef STONE
-    btnFwd->setStatusTip(tr("Move forward a distance dX, dY"));
-#else
-    btnFwd->setStatusTip(tr("Move forward a distance dX, dY, dU, dV"));
-#endif
-
-    btnRev = new QPushButton(tr("Reverse"));
-#ifdef STONE
-    btnRev->setStatusTip(tr("Move backward a distance -dX, -dY"));
-#else
-    btnRev->setStatusTip(tr("Move backward a distance -dX, -dY, -dU, -dV"));
-#endif
-
     btnCopy = new QPushButton("<- " + tr("Copy"));
     btnCopy->setStatusTip(tr("Copy the current CNC position into the according task fields"));
 
@@ -139,8 +128,6 @@ void PultWidget::createControl() {
     scaleNums = {numScaleX, numScaleY, numScaleU, numScaleV};
     encoderScaleNums = {numScaleEncX, numScaleEncY};
 
-    createSpeed();
-
     numAll = {numMoveX, numMoveY, numMoveU, numMoveV, numSetX, numSetY, numSetU, numSetV, numScaleX, numScaleY, numScaleU, numScaleV, numScaleEncX, numScaleEncY, numSpeed};
     radioAll = {moveMM, moveSteps, speedMMM, speedUMS};
 
@@ -153,7 +140,6 @@ void PultWidget::createControl() {
     gridControl = new QGridLayout;
 //    gridControl->addWidget(labelMove, 0, 1, 1, 1, Qt::AlignLeft);
 
-    gridControl->addWidget(btnFwd, 1, 0);
     gridControl->addWidget(groupLabelNum(labeldX, numMoveX), 1, 1);
     gridControl->addWidget(groupLabelNum(labeldY, numMoveY), 1, 2);
 #ifndef STONE
@@ -163,8 +149,6 @@ void PultWidget::createControl() {
     gridControl->addWidget(groupMmSteps, 1, 5);
     gridControl->addWidget(btnCopy, 1, 6);
 
-    gridControl->addWidget(btnRev, 2, 0);
-    // gridControl->addLayout(gridSpeed, 2, 1, 1, 2);
     gridControl->addWidget(btnRemain, 2, 6);
 
     gridControl->addWidget(new QLabel(), 3, 1);
@@ -247,18 +231,6 @@ void PultWidget::createControl() {
                 controlNums[i]->blockSignals(false);
             }
         }
-    });
-
-    connect(btnFwd, &QPushButton::clicked, this, [&](bool) {
-        memcpy(pos_reg, pos, sizeof(pos));
-
-        pos_reg_valid = true;
-        btnRemain->setEnabled(false);
-    });
-
-    connect(btnRev, &QPushButton::clicked, this, [&](bool) {
-        pos_reg_valid = false;
-        btnRemain->setEnabled(false);
     });
 
     connect(btnSet, &QPushButton::clicked, this, [&](bool) {
@@ -451,6 +423,20 @@ void PultWidget::createView() {
         setAdc(i, 0);
 
     // Buttons
+    btnStart = new QPushButton(tr("Start"));
+#ifdef STONE
+    btnStart->setStatusTip(tr("Move forward a distance dX, dY"));
+#else
+    btnFwd->setStatusTip(tr("Move forward a distance dX, dY, dU, dV"));
+#endif
+
+    btnReverse = new QPushButton(tr("Reverse"));
+#ifdef STONE
+    btnReverse->setStatusTip(tr("Move backward a distance -dX, -dY"));
+#else
+    btnRev->setStatusTip(tr("Move backward a distance -dX, -dY, -dU, -dV"));
+#endif
+
     btnCancel = new QPushButton(tr("Cancel"));
     btnCancel->setStatusTip(tr("Cancel current process"));
 //    btnCancel->setShortcut(QKeySequence("Space"));
@@ -458,6 +444,30 @@ void PultWidget::createView() {
     btnHold = new QPushButton(tr("Hold"));
     btnHold->setCheckable(true);
     btnHold->setStatusTip(tr("Holding of stepper motors on/off"));
+
+    labelSpeed = new QLabel(tr("Feed rate") + ": ");
+
+    numSpeed = new QDoubleSpinBox;
+    numSpeed->setRange(0, 100);
+    numSpeed->setAccelerated(true);
+    numSpeed->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
+
+    QHBoxLayout* hSpeed = new QHBoxLayout();
+    hSpeed->addWidget(labelSpeed);
+    hSpeed->addWidget(numSpeed);
+    hSpeed->addWidget(new QFrame);
+    // hSpeed->addStretch();
+
+    speedMMM = new QRadioButton(tr("mm/min"));
+    speedUMS = new QRadioButton(tr("um/sec"));
+
+    groupSpeed = new QGroupBox;
+    groupSpeed->setLayout(new QHBoxLayout);
+    groupSpeed->layout()->addWidget(speedMMM);
+    groupSpeed->layout()->addWidget(speedUMS);
+
+    groupSpeed->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    speedMMM->click();
 
     // Layout
     gridView = new QGridLayout;
@@ -517,21 +527,34 @@ void PultWidget::createView() {
 
     gridView->addItem(new QSpacerItem(32, 32, QSizePolicy::Preferred, QSizePolicy::Expanding), 12, 0, 1, 5);
 
-    // gridView->addWidget(btnCancel, 13, 4);
-    // gridView->addWidget(btnHold, 14, 4);
+    gridButton = new QGridLayout;
+    gridButton->addWidget(btnStart, 0, 0, 1, 2);
+    gridButton->addWidget(btnReverse, 1, 0);
+    gridButton->addWidget(btnCancel, 1, 1);
+    gridButton->addWidget(btnHold, 2, 0, 1, 2);
+    gridButton->addLayout(hSpeed, 3, 0, 1, 2);
+    gridButton->addWidget(groupSpeed, 4, 0, 1, 2);
 
-    gridView->addWidget(btnCancel, 13, 0, 1, 5);
-    gridView->addWidget(btnHold, 14, 0, 1, 5);
-    gridView->addLayout(gridSpeed, 15, 0, 1, 5);
+    gridView->addLayout(gridButton, 13, 0, 1, 5, Qt::AlignRight | Qt::AlignBottom);
 
     gridView->setSizeConstraint(QLayout::SetFixedSize);
 
     connect(btnCancel, &QPushButton::clicked, this, [&]() {
         btnRemain->setEnabled(pos_reg_valid);
     });
+
+    connect(btnStart, &QPushButton::clicked, this, [&](bool) {
+        memcpy(pos_reg, pos, sizeof(pos));
+
+        pos_reg_valid = true;
+        btnRemain->setEnabled(false);
+    });
+
+    connect(btnReverse, &QPushButton::clicked, this, [&](bool) {
+        pos_reg_valid = false;
+        btnRemain->setEnabled(false);
+    });
 }
-
-
 
 void PultWidget::createMmSteps() {
     moveMM = new QRadioButton(tr("mm"));
@@ -544,39 +567,6 @@ void PultWidget::createMmSteps() {
 
     groupMmSteps->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     moveMM->click();
-}
-
-void PultWidget::createSpeed() {
-    labelSpeed = new QLabel(tr("Feed") + ": ");
-
-    numSpeed = new QDoubleSpinBox;
-    numSpeed->setRange(0, 100);
-    numSpeed->setAccelerated(true);
-    numSpeed->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
-    speedMMM = new QRadioButton(tr("mm/min"));
-    speedUMS = new QRadioButton(tr("um/sec"));
-
-    groupSpeed = new QGroupBox;
-    groupSpeed->setLayout(new QHBoxLayout);
-    groupSpeed->layout()->addWidget(speedMMM);
-    groupSpeed->layout()->addWidget(speedUMS);
-
-    groupSpeed->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    speedMMM->click();
-
-    // gridSpeed = new QGridLayout;
-    // gridSpeed->addWidget(groupLabelNum(labelSpeed, numSpeed), 0, 0);
-    // gridSpeed->addWidget(groupSpeed, 0, 1);
-
-    QHBoxLayout* hSpeed = new QHBoxLayout;
-    hSpeed->addWidget(labelSpeed);
-    hSpeed->addWidget(numSpeed);
-    hSpeed->addWidget(new QFrame);
-
-    gridSpeed = new QGridLayout;
-    gridSpeed->addLayout(hSpeed, 0, 0);
-    gridSpeed->addWidget(groupSpeed, 1, 0);
 }
 
 // mm/min
@@ -843,15 +833,15 @@ void PultWidget::setFontPointSize(int pointSize) {
     for (QLabel* label: ctrlLabels)
         setFontPointSize(label, pointSize * 1.2);
 
-    setFontPointSize(btnFwd, pointSize);
-    setFontPointSize(btnRev, pointSize);
+    setFontPointSize(btnStart, pointSize);
+    setFontPointSize(btnReverse, pointSize);
     setFontPointSize(btnCopy, pointSize);
     setFontPointSize(btnRemain, pointSize);
     setFontPointSize(btnSet, pointSize);
     setFontPointSize(btnClear, pointSize);
     setFontPointSize(btnScaleReset, pointSize);
-    setFontPointSize(btnFwd, pointSize);
-    setFontPointSize(btnFwd, pointSize);
+    setFontPointSize(btnStart, pointSize);
+    setFontPointSize(btnStart, pointSize);
 
     for (QDoubleSpinBox* num: numAll)
         setFontPointSize(num, pointSize);
@@ -863,8 +853,8 @@ void PultWidget::setFontPointSize(int pointSize) {
 }
 
 void PultWidget::controlsEnable(bool ena) {
-    btnFwd->setEnabled(ena);
-    btnRev->setEnabled(ena);
+    btnStart->setEnabled(ena);
+    btnReverse->setEnabled(ena);
     btnCopy->setEnabled(ena);
     btnSet->setEnabled(ena);
     btnClear->setEnabled(ena);

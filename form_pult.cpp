@@ -24,12 +24,12 @@ FormPult::FormPult(ProgramParam& par, QWidget *parent) :
 
     this->setLayout(mainLayout);
 
-    connect(pultWidget->btnFwd, &QPushButton::clicked, this, [&](bool) {
+    connect(pultWidget->btnStart, &QPushButton::clicked, this, [&](bool) {
         this->on_btnMove_clicked();
         m_running_reg = false;
     });
 
-    connect(pultWidget->btnRev, &QPushButton::clicked, this, [&](bool) {
+    connect(pultWidget->btnReverse, &QPushButton::clicked, this, [&](bool) {
         this->on_btnMove_clicked(true);
         m_running_reg = false;
     });
@@ -80,7 +80,7 @@ void FormPult::addButtons() {
     btnHelp->setStatusTip(tr("Open Help") + "   F1");
     btnHelp->setShortcut(QKeySequence::HelpContents);
 
-    btnBreak = new QPushButton(tr("WB Ctrl"));
+    btnBreak = new QPushButton(tr("WB CTRL"));
     btnBreak->setCheckable(true);
     btnBreak->setStatusTip(tr("Wire break control on/off"));
 

@@ -20,7 +20,7 @@ public:
     enum class MoveMode { MM, STEPS };
     MoveMode moveMode = MoveMode::MM;
 
-    QPushButton *btnFwd = nullptr, *btnRev = nullptr, *btnSet = nullptr, *btnClear = nullptr, *btnCopy = nullptr, *btnRemain = nullptr, *btnScaleReset = nullptr;
+    QPushButton *btnStart = nullptr, *btnReverse = nullptr, *btnSet = nullptr, *btnClear = nullptr, *btnCopy = nullptr, *btnRemain = nullptr, *btnScaleReset = nullptr;
 
     QDoubleSpinBox *numMoveX = nullptr, *numMoveY = nullptr, *numMoveU = nullptr, *numMoveV = nullptr;
     QDoubleSpinBox *numSetX = nullptr, *numSetY = nullptr, *numSetU = nullptr, *numSetV = nullptr;
@@ -33,7 +33,6 @@ public:
     QDoubleSpinBox *numSpeed = nullptr;
     QRadioButton *speedMMM = nullptr, *speedUMS = nullptr;
     QGroupBox *groupSpeed = nullptr;
-    QGridLayout *gridSpeed = nullptr;
 
     QPushButton *btnCancel = nullptr, *btnHold = nullptr;
     QGridLayout *gridButton = nullptr;
@@ -71,7 +70,6 @@ private:
     void createMove();
     void createMmSteps();
     void createScale();
-    void createSpeed();
     void createButtons();
 
     static QGroupBox* groupLabelNum(QLabel* label, QDoubleSpinBox* num);
