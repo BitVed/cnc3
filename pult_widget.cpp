@@ -164,7 +164,7 @@ void PultWidget::createControl() {
     gridControl->addWidget(btnCopy, 1, 6);
 
     gridControl->addWidget(btnRev, 2, 0);
-    gridControl->addLayout(gridSpeed, 2, 1, 1, 2);
+    // gridControl->addLayout(gridSpeed, 2, 1, 1, 2);
     gridControl->addWidget(btnRemain, 2, 6);
 
     gridControl->addWidget(new QLabel(), 3, 1);
@@ -517,8 +517,12 @@ void PultWidget::createView() {
 
     gridView->addItem(new QSpacerItem(32, 32, QSizePolicy::Preferred, QSizePolicy::Expanding), 12, 0, 1, 5);
 
-    gridView->addWidget(btnCancel, 13, 4);
-    gridView->addWidget(btnHold, 14, 4);
+    // gridView->addWidget(btnCancel, 13, 4);
+    // gridView->addWidget(btnHold, 14, 4);
+
+    gridView->addWidget(btnCancel, 13, 0, 1, 5);
+    gridView->addWidget(btnHold, 14, 0, 1, 5);
+    gridView->addLayout(gridSpeed, 15, 0, 1, 5);
 
     gridView->setSizeConstraint(QLayout::SetFixedSize);
 
@@ -561,9 +565,18 @@ void PultWidget::createSpeed() {
     groupSpeed->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     speedMMM->click();
 
+    // gridSpeed = new QGridLayout;
+    // gridSpeed->addWidget(groupLabelNum(labelSpeed, numSpeed), 0, 0);
+    // gridSpeed->addWidget(groupSpeed, 0, 1);
+
+    QHBoxLayout* hSpeed = new QHBoxLayout;
+    hSpeed->addWidget(labelSpeed);
+    hSpeed->addWidget(numSpeed);
+    hSpeed->addWidget(new QFrame);
+
     gridSpeed = new QGridLayout;
-    gridSpeed->addWidget(groupLabelNum(labelSpeed, numSpeed), 0, 0);
-    gridSpeed->addWidget(groupSpeed, 0, 1);
+    gridSpeed->addLayout(hSpeed, 0, 0);
+    gridSpeed->addWidget(groupSpeed, 1, 0);
 }
 
 // mm/min
