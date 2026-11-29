@@ -376,7 +376,7 @@ void PultWidget::createView() {
     addStatus(ledWB, labelWB);
 
 #ifndef STONE
-    addStatus(checkTO, labelTO);
+    addStatus(ledTO, labelTO);
 #else
     ledTO->hide();
     labelTO->hide();
@@ -386,59 +386,6 @@ void PultWidget::createView() {
     addStatus(ledALM, labelALM);
     addStatus(ledREV, labelREV);
     addStatus(ledFWD, labelFWD);
-
-    // Limit Switches
-    // labelFWD = new QLabel("FWD");
-    // labelREV = new QLabel("REV");
-    // labelWB = new QLabel("WB");
-    // labelALM = new QLabel("ALM");
-    // labelPWR = new QLabel("PWR");
-
-    // labelFB = new QLabel("FB");
-    // labelTO = new QLabel("TO");
-
-    // checkLabels = {labelTO, labelFB, labelPWR, labelALM, labelWB, labelREV, labelFWD};
-
-    // checkPWR = new QCheckBox;
-    // checkPWR->setEnabled(false);
-    // checkFB = new QCheckBox;
-    // checkFB->setEnabled(false);
-    // checkTO = new QCheckBox;
-    // checkTO->setEnabled(false);
-    // checkWB = new QCheckBox;
-    // checkWB->setEnabled(false);
-    // checkALM = new QCheckBox;
-    // checkALM->setEnabled(false);
-    // checkFWD = new QCheckBox;
-    // checkFWD->setEnabled(false);
-    // checkREV = new QCheckBox;
-    // checkREV->setEnabled(false);
-
-    //
-    // QGridLayout *gridLS = new QGridLayout;
-
-    gridLS->addWidget(labelPWR, 0, 0, Qt::AlignCenter);
-    gridLS->addWidget(ledPWR, 1, 0, Qt::AlignCenter);
-
-    gridLS->addWidget(labelWB, 0, 1, Qt::AlignCenter);
-    gridLS->addWidget(ledWB, 1, 1, Qt::AlignCenter);
-
-#ifndef STONE
-    gridLS->addWidget(labelTO, 0, 2, Qt::AlignCenter);
-    gridLS->addWidget(checkTO, 1, 2, Qt::AlignCenter);
-#endif
-
-    gridLS->addWidget(labelFB, 0, 3, Qt::AlignCenter);
-    gridLS->addWidget(ledFB, 1, 3, Qt::AlignCenter);
-
-    gridLS->addWidget(labelALM, 0, 4, Qt::AlignCenter);
-    gridLS->addWidget(ledALM, 1, 4, Qt::AlignCenter);
-
-    gridLS->addWidget(labelREV, 0, 5, Qt::AlignCenter);
-    gridLS->addWidget(ledREV, 1, 5, Qt::AlignCenter);
-
-    gridLS->addWidget(labelFWD, 0, 6, Qt::AlignCenter);
-    gridLS->addWidget(ledFWD, 1, 6, Qt::AlignCenter);
 
     // ADC
     labelGap = new QLabel(tr("Discharge Gap") + ": ");
@@ -570,7 +517,7 @@ void PultWidget::createView() {
     gridView->addWidget(posLabels[11], 9, 4, Qt::AlignRight);
 #endif
 
-    gridView->addLayout(gridLS, 10, 0, 1, 5, Qt::AlignRight);
+    // gridView->addLayout(gridLS, 10, 0, 1, 5, Qt::AlignRight);
 
     QWidget* statusPanel = new QWidget(this);
     gridLS->setContentsMargins(0, 0, 0, 0);
