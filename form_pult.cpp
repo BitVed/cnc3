@@ -236,18 +236,18 @@ void FormPult::addButtons() {
         } catch (...) {}
     });
 
-    connect(btnWireSpeedInc, &QPushButton::clicked, [&]() { numWireSpeed->stepUp(); });
-    connect(btnWireSpeedDec, &QPushButton::clicked, [&]() { numWireSpeed->stepDown(); });
-    connect(btnCurrentInc, &QPushButton::clicked, [&]() { numCurrent->stepUp(); });
-    connect(btnCurrentDec, &QPushButton::clicked, [&]() { numCurrent->stepDown(); });
-    connect(btnWidthInc, &QPushButton::clicked, [&]() { numWidth->stepUp(); });
-    connect(btnWidthDec, &QPushButton::clicked, [&]() { numWidth->stepDown(); });
-    connect(btnRatioInc, &QPushButton::clicked, [&]() { numRatio->stepUp(); });
-    connect(btnRatioDec, &QPushButton::clicked, [&]() { numRatio->stepDown(); });
+    connect(btnWireSpeedInc, &QPushButton::clicked, this, [this]() { numWireSpeed->stepUp(); });
+    connect(btnWireSpeedDec, &QPushButton::clicked, this, [this]() { numWireSpeed->stepDown(); });
+    connect(btnCurrentInc,   &QPushButton::clicked, this, [this]() { numCurrent->stepUp(); });
+    connect(btnCurrentDec,   &QPushButton::clicked, this, [this]() { numCurrent->stepDown(); });
+    connect(btnWidthInc,     &QPushButton::clicked, this, [this]() { numWidth->stepUp(); });
+    connect(btnWidthDec,     &QPushButton::clicked, this, [this]() { numWidth->stepDown(); });
+    connect(btnRatioInc,     &QPushButton::clicked, this, [this]() { numRatio->stepUp(); });
+    connect(btnRatioDec,     &QPushButton::clicked, this, [this]() { numRatio->stepDown(); });
 
 #ifndef STONE
-    connect(btnLowHighVolt, &QPushButton::clicked, [&]() {
-        par.cnc.writeEnableLowHighVolt( btnLowHighVolt->isChecked() );
+    connect(btnLowHighVolt,  &QPushButton::clicked, this, [this]() {
+        par.cnc.writeEnableLowHighVolt(btnLowHighVolt->isChecked());
     });
 #endif
 }
