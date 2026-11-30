@@ -32,11 +32,11 @@ class FormPult : public QWidget {
 
     QGroupBox *groupWidth, *groupRatio, *groupCurrent, *groupRoll;
 
-    QPushButton *btnHome, *btnWireDrive, *btnPump, *btnWireBreak, *btnHighVolt, *btnWidthDec, *btnWidthInc, *btnRatioInc, *btnRatioDec,\
-        *btnCurrentDec, *btnCurrentInc, *btnWireSpeedDec, *btnWireSpeedInc, *btnHelp;
+    QPushButton *m_btnHome, *m_btnWireDrive, *m_btnPump, *m_btnWireBreak, *m_btnHighVolt, *m_btnWidthDec, *m_btnWidthInc, *m_btnRatioInc, *m_btnRatioDec,\
+        *m_btnCurrentDec, *m_btnCurrentInc, *m_btnWireSpeedDec, *m_btnWireSpeedInc, *btnHelp;
 
 #ifndef STONE
-    QPushButton *btnLowHighVolt = nullptr;
+    QPushButton *m_btnLowHighVolt = nullptr;
 #endif
 
     std::vector<QPushButton*> buttons;

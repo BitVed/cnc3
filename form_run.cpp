@@ -212,11 +212,11 @@ void FormRun::addButtons() {
 #else
     m_gridButtons->addWidget(m_btnHome, 0, 0);
 
-    m_gridButtons->addWidget(m_btnBreak, 1, 0);
+    m_gridButtons->addWidget(m_btnWireBreak, 1, 0);
     m_gridButtons->addWidget(m_btnPump, 1, 1);
-    m_gridButtons->addWidget(m_btnRoll, 1, 2);
-    m_gridButtons->addWidget(m_btnRollVelDec, 1, 3);
-    m_gridButtons->addWidget(m_btnRollVelInc, 1, 4);
+    m_gridButtons->addWidget(m_btnWireDrive, 1, 2);
+    m_gridButtons->addWidget(m_btnWireSpeedDec, 1, 3);
+    m_gridButtons->addWidget(m_btnWireSpeedInc, 1, 4);
     m_gridButtons->addWidget(m_btnHighVolt, 1, 5);
     m_gridButtons->addWidget(m_btnCurrentDec, 1, 6);
     m_gridButtons->addWidget(m_btnCurrentInc, 1, 7);
@@ -287,14 +287,14 @@ void FormRun::addButtons() {
         blockSignals(false);
     });
 
-    connect(m_btnWireSpeedInc, &QPushButton::clicked, this, [&]() { m_numWireSpeed->stepUp(); });
-    connect(m_btnWireSpeedDec, &QPushButton::clicked, this, [&]() { m_numWireSpeed->stepDown(); });
-    connect(m_btnWidthInc, &QPushButton::clicked, this, [&]() { m_numWidth->stepUp(); });
-    connect(m_btnWidthDec, &QPushButton::clicked, this, [&]() { m_numWidth->stepDown(); });
-    connect(m_btnRatioInc, &QPushButton::clicked, this, [&]() { m_numRatio->stepUp(); });
-    connect(m_btnRatioDec, &QPushButton::clicked, this, [&]() { m_numRatio->stepDown(); });
-    connect(m_btnCurrentInc, &QPushButton::clicked, this, [&]() { m_numCurrent->stepUp(); });
-    connect(m_btnCurrentDec, &QPushButton::clicked, this, [&]() { m_numCurrent->stepDown(); });
+    connect(m_btnWireSpeedInc,  &QPushButton::clicked, this, [&]() { m_numWireSpeed->stepUp(); });
+    connect(m_btnWireSpeedDec,  &QPushButton::clicked, this, [&]() { m_numWireSpeed->stepDown(); });
+    connect(m_btnWidthInc,      &QPushButton::clicked, this, [&]() { m_numWidth->stepUp(); });
+    connect(m_btnWidthDec,      &QPushButton::clicked, this, [&]() { m_numWidth->stepDown(); });
+    connect(m_btnRatioInc,      &QPushButton::clicked, this, [&]() { m_numRatio->stepUp(); });
+    connect(m_btnRatioDec,      &QPushButton::clicked, this, [&]() { m_numRatio->stepDown(); });
+    connect(m_btnCurrentInc,    &QPushButton::clicked, this, [&]() { m_numCurrent->stepUp(); });
+    connect(m_btnCurrentDec,    &QPushButton::clicked, this, [&]() { m_numCurrent->stepDown(); });
 }
 
 void FormRun::createSpinBoxes() {

@@ -34,7 +34,7 @@ bool validPosition(int64_t value)
 
 void FormPult::on_btnMove_clicked(bool dir)
 {
-    if (m_stoneActive || !btnHome->isEnabled())
+    if (m_stoneActive || !m_btnHome->isEnabled())
         return;
 
     const auto reportError = [this](const QString& text) {

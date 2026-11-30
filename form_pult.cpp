@@ -78,155 +78,155 @@ void FormPult::setFontPointSize(int pointSize) {
 }
 
 void FormPult::addButtons() {
-    btnHome = new QPushButton(tr("Home"));
-    btnHome->setStatusTip(tr("Go to the Home panel") + "   Alt+H");
-    btnHome->setShortcut(QKeySequence("Alt+H"));
+    m_btnHome = new QPushButton(tr("Home"));
+    m_btnHome->setStatusTip(tr("Go to the Home panel") + "   Alt+H");
+    m_btnHome->setShortcut(QKeySequence("Alt+H"));
 
     btnHelp = new QPushButton(tr("Help"));
     btnHelp->setStatusTip(tr("Open Help") + "   F1");
     btnHelp->setShortcut(QKeySequence::HelpContents);
 
-    btnWireBreak = new QPushButton(tr("WB CTRL"));
-    btnWireBreak->setCheckable(true);
-    btnWireBreak->setStatusTip(tr("Wire break control on/off"));
+    m_btnWireBreak = new QPushButton(tr("WB CTRL"));
+    m_btnWireBreak->setCheckable(true);
+    m_btnWireBreak->setStatusTip(tr("Wire break control on/off"));
 
-    btnPump = new QPushButton(tr("Pump"));
-    btnPump->setCheckable(true);
-    btnPump->setStatusTip(tr("Pump on/off"));
+    m_btnPump = new QPushButton(tr("Pump"));
+    m_btnPump->setCheckable(true);
+    m_btnPump->setStatusTip(tr("Pump on/off"));
 
-    btnWireDrive = new QPushButton(tr("Wire"));
-    btnWireDrive->setCheckable(true);
-    btnWireDrive->setStatusTip(tr("Wire drive on/off"));
+    m_btnWireDrive = new QPushButton(tr("Wire"));
+    m_btnWireDrive->setCheckable(true);
+    m_btnWireDrive->setStatusTip(tr("Wire drive on/off"));
 
-    btnWireSpeedDec = new QPushButton(tr("DEC"));
-    btnWireSpeedDec->setStatusTip(tr("Decrease wire speed"));
+    m_btnWireSpeedDec = new QPushButton(tr("DEC"));
+    m_btnWireSpeedDec->setStatusTip(tr("Decrease wire speed"));
 
-    btnWireSpeedInc = new QPushButton(tr("INC"));
-    btnWireSpeedInc->setStatusTip(tr("Increase wire speed"));
+    m_btnWireSpeedInc = new QPushButton(tr("INC"));
+    m_btnWireSpeedInc->setStatusTip(tr("Increase wire speed"));
 
-    btnHighVolt = new QPushButton;
-    btnHighVolt->setCheckable(true);
+    m_btnHighVolt = new QPushButton;
+    m_btnHighVolt->setCheckable(true);
 #ifndef STONE    
-    btnHighVolt->setText(tr("High Voltage"));
-    btnHighVolt->setStatusTip(tr("Enable High Voltage"));
+    m_btnHighVolt->setText(tr("High Voltage"));
+    m_btnHighVolt->setStatusTip(tr("Enable High Voltage"));
 #else
-    btnHighVolt->setEnabled(false);
+    m_btnHighVolt->setEnabled(false);
 #endif
 
 #ifndef STONE
-    btnLowHighVolt = new QPushButton;
-    btnLowHighVolt->setText(tr("Low High Volt."));
-    btnLowHighVolt->setCheckable(true);
-    btnLowHighVolt->setStatusTip(tr("Enable Low High Voltage"));
+    m_btnLowHighVolt = new QPushButton;
+    m_btnLowHighVolt->setText(tr("Low High Volt."));
+    m_btnLowHighVolt->setCheckable(true);
+    m_btnLowHighVolt->setStatusTip(tr("Enable Low High Voltage"));
 #endif
 
-    btnCurrentDec = new QPushButton;
+    m_btnCurrentDec = new QPushButton;
 #ifndef STONE
-    btnCurrentDec->setText(tr("DEC"));
+    m_btnCurrentDec->setText(tr("DEC"));
 #else
-    btnCurrentDec->setEnabled(false);
+    m_btnCurrentDec->setEnabled(false);
 #endif
 
-    btnCurrentInc = new QPushButton;
+    m_btnCurrentInc = new QPushButton;
 #ifndef STONE
-    btnCurrentInc->setText(tr("INC"));
+    m_btnCurrentInc->setText(tr("INC"));
 #else
-    btnCurrentInc->setEnabled(false);
+    m_btnCurrentInc->setEnabled(false);
 #endif
 
-    btnWidthDec = new QPushButton;
+    m_btnWidthDec = new QPushButton;
 #ifndef STONE
-    btnWidthDec->setText(tr("DEC"));
+    m_btnWidthDec->setText(tr("DEC"));
 #else
-    btnWidthDec->setEnabled(false);
+    m_btnWidthDec->setEnabled(false);
 #endif
 
-    btnWidthInc = new QPushButton;
+    m_btnWidthInc = new QPushButton;
 #ifndef STONE
-    btnWidthInc->setText(tr("INC"));
+    m_btnWidthInc->setText(tr("INC"));
 #else
-    btnWidthInc->setEnabled(false);
+    m_btnWidthInc->setEnabled(false);
 #endif
 
-    btnRatioDec = new QPushButton;
+    m_btnRatioDec = new QPushButton;
 #ifndef STONE
-    btnRatioDec->setText(tr("DEC"));
+    m_btnRatioDec->setText(tr("DEC"));
 #else
-    btnRatioDec->setEnabled(false);
+    m_btnRatioDec->setEnabled(false);
 #endif
 
-    btnRatioInc = new QPushButton;
+    m_btnRatioInc = new QPushButton;
 #ifndef STONE
-    btnRatioInc->setText(tr("INC"));
+    m_btnRatioInc->setText(tr("INC"));
 #else
-    btnRatioInc->setEnabled(false);
+    m_btnRatioInc->setEnabled(false);
 #endif
 
     buttons = {
-        btnHome, btnHelp, btnWireBreak, btnPump, btnWireDrive, btnWireSpeedDec, btnWireSpeedInc,
-        btnHighVolt, btnCurrentDec, btnCurrentInc, btnWidthDec, btnWidthInc, btnRatioInc, btnRatioDec
+        m_btnHome, btnHelp, m_btnWireBreak, m_btnPump, m_btnWireDrive, m_btnWireSpeedDec, m_btnWireSpeedInc,
+        m_btnHighVolt, m_btnCurrentDec, m_btnCurrentInc, m_btnWidthDec, m_btnWidthInc, m_btnRatioInc, m_btnRatioDec
 #ifndef STONE
-        , btnLowHighVolt
+        , m_btnLowHighVolt
 #endif
     };
 
 #ifdef STONE
-    gridButtons->addWidget(btnHome, 1, 0);
-    gridButtons->addWidget(btnWireBreak, 1, 1);
-    gridButtons->addWidget(btnPump, 1, 2);
-    gridButtons->addWidget(btnWireDrive, 1, 3);
-    gridButtons->addWidget(btnWireSpeedDec, 1, 4);
-    gridButtons->addWidget(btnWireSpeedInc, 1, 5);
-    gridButtons->addWidget(btnHighVolt, 1, 6);
-    gridButtons->addWidget(btnCurrentDec, 1, 7);
-    gridButtons->addWidget(btnCurrentInc, 1, 8);
-    gridButtons->addWidget(btnWidthDec, 1, 9);
-    gridButtons->addWidget(btnWidthInc, 1, 10);
-    gridButtons->addWidget(btnRatioDec, 1, 11);
-    gridButtons->addWidget(btnRatioInc, 1, 12);
+    gridButtons->addWidget(m_btnHome, 1, 0);
+    gridButtons->addWidget(m_btnWireBreak, 1, 1);
+    gridButtons->addWidget(m_btnPump, 1, 2);
+    gridButtons->addWidget(m_btnWireDrive, 1, 3);
+    gridButtons->addWidget(m_btnWireSpeedDec, 1, 4);
+    gridButtons->addWidget(m_btnWireSpeedInc, 1, 5);
+    gridButtons->addWidget(m_btnHighVolt, 1, 6);
+    gridButtons->addWidget(m_btnCurrentDec, 1, 7);
+    gridButtons->addWidget(m_btnCurrentInc, 1, 8);
+    gridButtons->addWidget(m_btnWidthDec, 1, 9);
+    gridButtons->addWidget(m_btnWidthInc, 1, 10);
+    gridButtons->addWidget(m_btnRatioDec, 1, 11);
+    gridButtons->addWidget(m_btnRatioInc, 1, 12);
 #else
-    gridButtons->addWidget(btnHome, 0, 0);
+    gridButtons->addWidget(m_btnHome, 0, 0);
 
-    gridButtons->addWidget(btnBreak, 1, 0);
-    gridButtons->addWidget(btnPump, 1, 1);
-    gridButtons->addWidget(btnRoll, 1, 2);
-    gridButtons->addWidget(btnRollVelDec, 1, 3);
-    gridButtons->addWidget(btnRollVelInc, 1, 4);
-    gridButtons->addWidget(btnHighVolt, 1, 5);
-    gridButtons->addWidget(btnCurrentDec, 1, 6);
-    gridButtons->addWidget(btnCurrentInc, 1, 7);
-    gridButtons->addWidget(btnWidthDec, 1, 8);
-    gridButtons->addWidget(btnWidthInc, 1, 9);
-    gridButtons->addWidget(btnRatioDec, 1, 10);
-    gridButtons->addWidget(btnRatioInc, 1, 11);
-    gridButtons->addWidget(btnLowHighVolt, 1, 12);
+    gridButtons->addWidget(m_btnWireBreak, 1, 0);
+    gridButtons->addWidget(m_btnPump, 1, 1);
+    gridButtons->addWidget(m_btnWireDrive, 1, 2);
+    gridButtons->addWidget(m_btnWireSpeedDec, 1, 3);
+    gridButtons->addWidget(m_btnWireSpeedInc, 1, 4);
+    gridButtons->addWidget(m_btnHighVolt, 1, 5);
+    gridButtons->addWidget(m_btnCurrentDec, 1, 6);
+    gridButtons->addWidget(m_btnCurrentInc, 1, 7);
+    gridButtons->addWidget(m_btnWidthDec, 1, 8);
+    gridButtons->addWidget(m_btnWidthInc, 1, 9);
+    gridButtons->addWidget(m_btnRatioDec, 1, 10);
+    gridButtons->addWidget(m_btnRatioInc, 1, 11);
+    gridButtons->addWidget(m_btnLowHighVolt, 1, 12);
 #endif
     gridButtons->addWidget(btnHelp, 1, 13);
 
-    connect(btnHome, &QPushButton::clicked, this, &FormPult::on_btnHome_clicked);
+    connect(m_btnHome, &QPushButton::clicked, this, &FormPult::on_btnHome_clicked);
     connect(btnHelp, &QPushButton::clicked, this, [&]() { emit helpPageClicked(help_file); });
 
-    connect(btnWireDrive, &QPushButton::clicked, this, [&]() {
+    connect(m_btnWireDrive, &QPushButton::clicked, this, [&]() {
         try {
-            par.cnc.writeRollEnable( btnWireDrive->isChecked() );
+            par.cnc.writeRollEnable( m_btnWireDrive->isChecked() );
         } catch (...) {}
     });
 
-    connect(btnPump, &QPushButton::clicked, this, [&]() {
+    connect(m_btnPump, &QPushButton::clicked, this, [&]() {
         try {
-            par.cnc.writePumpEnable( btnPump->isChecked() );
+            par.cnc.writePumpEnable( m_btnPump->isChecked() );
         } catch (...) {}
     });
 
-    connect(btnWireBreak, &QPushButton::clicked, this, [&]() {
+    connect(m_btnWireBreak, &QPushButton::clicked, this, [&]() {
         try {
-            par.cnc.writeWireEnable( btnWireBreak->isChecked() );
+            par.cnc.writeWireEnable( m_btnWireBreak->isChecked() );
         } catch (...) {}
     });
 
-    connect(btnHighVolt, &QPushButton::clicked, this, [&]() {
+    connect(m_btnHighVolt, &QPushButton::clicked, this, [&]() {
         try {
-            par.cnc.writeEnableHighVoltage( btnHighVolt->isChecked() );
+            par.cnc.writeEnableHighVoltage( m_btnHighVolt->isChecked() );
         } catch (...) {}
     });
 
@@ -236,18 +236,18 @@ void FormPult::addButtons() {
         } catch (...) {}
     });
 
-    connect(btnWireSpeedInc, &QPushButton::clicked, this, [this]() { numWireSpeed->stepUp(); });
-    connect(btnWireSpeedDec, &QPushButton::clicked, this, [this]() { numWireSpeed->stepDown(); });
-    connect(btnCurrentInc,   &QPushButton::clicked, this, [this]() { numCurrent->stepUp(); });
-    connect(btnCurrentDec,   &QPushButton::clicked, this, [this]() { numCurrent->stepDown(); });
-    connect(btnWidthInc,     &QPushButton::clicked, this, [this]() { numWidth->stepUp(); });
-    connect(btnWidthDec,     &QPushButton::clicked, this, [this]() { numWidth->stepDown(); });
-    connect(btnRatioInc,     &QPushButton::clicked, this, [this]() { numRatio->stepUp(); });
-    connect(btnRatioDec,     &QPushButton::clicked, this, [this]() { numRatio->stepDown(); });
+    connect(m_btnWireSpeedInc, &QPushButton::clicked, this, [&]() { numWireSpeed->stepUp(); });
+    connect(m_btnWireSpeedDec, &QPushButton::clicked, this, [&]() { numWireSpeed->stepDown(); });
+    connect(m_btnCurrentInc,   &QPushButton::clicked, this, [&]() { numCurrent->stepUp(); });
+    connect(m_btnCurrentDec,   &QPushButton::clicked, this, [&]() { numCurrent->stepDown(); });
+    connect(m_btnWidthInc,     &QPushButton::clicked, this, [&]() { numWidth->stepUp(); });
+    connect(m_btnWidthDec,     &QPushButton::clicked, this, [&]() { numWidth->stepDown(); });
+    connect(m_btnRatioInc,     &QPushButton::clicked, this, [&]() { numRatio->stepUp(); });
+    connect(m_btnRatioDec,     &QPushButton::clicked, this, [&]() { numRatio->stepDown(); });
 
 #ifndef STONE
-    connect(btnLowHighVolt,  &QPushButton::clicked, this, [this]() {
-        par.cnc.writeEnableLowHighVolt(btnLowHighVolt->isChecked());
+    connect(m_btnLowHighVolt,  &QPushButton::clicked, this, [&]() {
+        par.cnc.writeEnableLowHighVolt(m_btnLowHighVolt->isChecked());
     });
 #endif
 }
@@ -382,7 +382,7 @@ void FormPult::init() {
 void FormPult::_init() {
 #ifdef STONE
     controlsEnable(false, true);
-    btnHome->setEnabled(true);
+    m_btnHome->setEnabled(true);
 #else
     controlsEnable(true, true);
 #endif
@@ -455,12 +455,12 @@ void FormPult::stopCncReader() {
 }
 
 void FormPult::blockSignals(bool value) {
-    btnWireDrive->blockSignals(value);
-    btnPump->blockSignals(value);
-    btnWireBreak->blockSignals(value);
-    btnHighVolt->blockSignals(value);
+    m_btnWireDrive->blockSignals(value);
+    m_btnPump->blockSignals(value);
+    m_btnWireBreak->blockSignals(value);
+    m_btnHighVolt->blockSignals(value);
 #ifndef STONE
-    btnLowHighVolt->blockSignals(value);
+    m_btnLowHighVolt->blockSignals(value);
 #endif
 
     numWireSpeed->blockSignals(value);
@@ -495,10 +495,10 @@ void FormPult::readCutState() {
 
             pultWidget->setLimitSwitches(ctx.limitSwitches());
 
-            btnWireDrive->setChecked(ctx.isRollEnable());
-            btnPump->setChecked(ctx.pumpEnabled());
-            btnWireBreak->setChecked(ctx.wireControlEnabled());
-            btnHighVolt->setChecked(ctx.highVoltageEnabled());
+            m_btnWireDrive->setChecked(ctx.isRollEnable());
+            m_btnPump->setChecked(ctx.pumpEnabled());
+            m_btnWireBreak->setChecked(ctx.wireControlEnabled());
+            m_btnHighVolt->setChecked(ctx.highVoltageEnabled());
 
             pultWidget->btnHold->setChecked(ctx.hold());
 
@@ -536,7 +536,7 @@ void FormPult::readCutState() {
                 numRatio->setValue(ctx.pulseRatio());
 
 #ifndef STONE
-            btnLowHighVolt->setChecked( ctx.lowHighVoltageEnabled() );
+            m_btnLowHighVolt->setChecked( ctx.lowHighVoltageEnabled() );
 #endif
 
             if (ctx.currentIndex() < numCurrent->minimum()) {
@@ -598,7 +598,7 @@ void FormPult::readCutState() {
             controlsEnable(false, true);
 
             if (!m_stoneActive)
-                btnHome->setEnabled(true);
+                m_btnHome->setEnabled(true);
 #else
             controlsEnable(true, true);
             m_running_reg = false;
@@ -613,9 +613,9 @@ void FormPult::readCutState() {
 }
 
 void FormPult::controlsEnable(bool ena, bool force) {
-    if (force || btnHome->isEnabled() != ena) {
+    if (force || m_btnHome->isEnabled() != ena) {
         pultWidget->controlsEnable(ena);
-        btnHome->setEnabled(ena);
+        m_btnHome->setEnabled(ena);
     }
 }
 

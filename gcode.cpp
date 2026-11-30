@@ -1,6 +1,6 @@
 #include "gcode.h"
 
-#include <regex>
+// #include <regex>
 #include <sstream>
 #include <QDebug>
 #include <limits>
@@ -715,8 +715,8 @@ void GCode::RtoIJ() {
                 if (cmd.isG2()) {
                     switch (cmd.G2()) {
                     case 1:
-                        if (cmd.isX()) U = cmd.U();
-                        if (cmd.isY()) V = cmd.V();
+                        if (cmd.isU()) U = cmd.U();
+                        if (cmd.isV()) V = cmd.V();
 
                         break;
 
@@ -724,11 +724,11 @@ void GCode::RtoIJ() {
                     {
                         fpoint_t A2(U,V);
 
-                        if (cmd.isU()) X = cmd.U();
-                        if (cmd.isV()) Y = cmd.V();
+                        if (cmd.isU()) U = cmd.U();
+                        if (cmd.isV()) V = cmd.V();
 
                         if (cmd.isR2()) {
-                            fpoint_t B2(X,Y);
+                            fpoint_t B2(U,V);
                             SegmentArc arc(A2, B2, cmd.R2(), cmd.G2() == 3);
 
                             frame.replaceRtoIJ(false, arc.center());
