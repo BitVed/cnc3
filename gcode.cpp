@@ -790,7 +790,7 @@ deque<ContourPair> GCode::getContours(vector<pair<size_t, size_t>>* const map) c
                             if (cmd.isX()) offset_xy.x = X - cmd.X();
                             if (cmd.isY()) offset_xy.y = Y - cmd.Y();
                             if (cmd.isU()) offset_uv.x = U - cmd.U();
-                            if (cmd.isV()) offset_xy.y = V - cmd.V();
+                            if (cmd.isV()) offset_uv.y = V - cmd.V();
                         }
 
                         break;
