@@ -78,7 +78,7 @@ int32_t FpgaBus::getN(uint8_t i) {
 }
 
 uint32_t FpgaBus::getT(uint8_t i) {
-    if (i < MTR_NUM) return read_u32(NT32 + i * sizeof(uint64_t)) + sizeof(uint32_t);
+    if (i < MTR_NUM) return read_u32(NT32 + i * sizeof(uint64_t) + sizeof(uint32_t));
     return 0;
 }
 
