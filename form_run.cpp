@@ -29,6 +29,12 @@ FormRun::FormRun(ProgramParam& par, QWidget *parent) :
 
     m_timer = new StartStopElapsedTimer;
 
+    m_cncPollTimer.setSingleShot(true);
+    m_adcPollTimer.setSingleShot(true);
+
+    connect(&m_cncPollTimer, &QTimer::timeout, this, &FormRun::readCncContext);
+    connect(&m_adcPollTimer, &QTimer::timeout, this, &FormRun::readAdc);
+
     connect(m_runWidget->txtCode, SIGNAL(cursorPositionChanged()), this, SLOT(highlightCurrentLine()));
     highlightCurrentLine();
 
@@ -50,6 +56,8 @@ FormRun::FormRun(ProgramParam& par, QWidget *parent) :
 
 FormRun::~FormRun() {
     stopCncReader();
+    stopAdc();
+
     if (m_timer) {
         delete m_timer;
         m_timer = nullptr;
@@ -836,7 +844,7 @@ void FormRun::onBtnStartClicked() {
 
             if (OK) {
 //                m_report.append(tr("G-code is loaded"));
-                qDebug("form_run::on_btnStart_clicked>>G-code is loaded");
+                qDebug("form_run::onBtnStartClicked>>G-code is loaded");
 
                 m_info.chop(1); // clear \n
                 m_info += ". " + tr("Loaded") + "\n";
@@ -878,7 +886,7 @@ void FormRun::onBtnStartClicked() {
                     return;
                 }
             } else {
-                qDebug("form_run::on_btnStart_clicked>>Load G-code error");
+                qDebug("form_run::onBtnStartClicked>>Load G-code error");
 
                 m_info.chop(1);
                 m_info += " " + tr("Load G-code error") + "\n";
@@ -1036,8 +1044,8 @@ void FormRun::setCursorToEnd() {
 }
 
 void FormRun::startCncReader() {
-    if (par.cnc.isOpen()) {
-        qDebug()<<"CNC reader: Start";
+    if (!m_cncReaderEna && par.cnc.isOpen()) {
+        qDebug() << "CNC reader: Start";
         m_cncReaderEna = true;
         m_remain_tmr = 0;
         readCncContext();
@@ -1045,8 +1053,11 @@ void FormRun::startCncReader() {
 }
 
 void FormRun::stopCncReader() {
-    qDebug()<<"CNC reader: Stop";
+    qDebug() << "CNC reader: Stop";
+
     m_cncReaderEna = false;
+    m_cncPollTimer.stop();
+
     m_remain_tmr = 0;
     m_timer->clear();
 }
@@ -1234,32 +1245,41 @@ void FormRun::readCncContext() {
         qDebug("Read context. End");
 
         blockSignals(false);
-        QTimer::singleShot(POLLING_TIME, this, &FormRun::readCncContext);
+
+        if (m_cncReaderEna)
+            m_cncPollTimer.start(POLLING_TIME);
     } else {
         qDebug("Read context. Skip");
     }
 }
 
 void FormRun::startAdc() { // on init
-    if (par.cnc.isOpen()) {
-        qDebug()<<"ADC: Start";
+    if (!par.cnc.isOpen()) {
+        stopAdc();
+        return;
+    }
+
+    if (!m_adcEnable) {
+        qDebug() << "ADC: Start";
         m_adcEnable = true;
         readAdc();
     }
-    else
-        m_adcEnable = false;
 }
 
 void FormRun::stopAdc() { // at to home
-    qDebug()<<"ADC: Stop";
+    qDebug() << "ADC: Stop";
+
     m_adcEnable = false;
+    m_adcPollTimer.stop();
 }
 
 void FormRun::readAdc() {
     if (m_adcEnable) {
         cnc_adc_volt_t adc = par.cnc.readADCVolt();
         m_runWidget->setAdc(adc);
-        QTimer::singleShot(ADC_POLLING_TIME, this, &FormRun::readAdc);
+
+        if (m_adcEnable)
+            m_adcPollTimer.start(ADC_POLLING_TIME);
     }
 }
 

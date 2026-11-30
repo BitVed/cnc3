@@ -5,6 +5,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QGroupBox>
+#include <QTimer>
 
 #include "program_param.h"
 #include "run_widget.h"
@@ -20,6 +21,8 @@ class FormRun : public QWidget {
 
     ProgramParam& par;
     RunWidget* m_runWidget;
+    QTimer m_cncPollTimer, m_adcPollTimer;
+
     bool m_cncReaderEna {false}, m_adcEnable {false};
     std::list<std::string> m_gframes;
 
