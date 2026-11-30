@@ -34,9 +34,9 @@ FormRun::FormRun(ProgramParam& par, QWidget *parent) :
 
     m_report.bind(m_runWidget->txtMsg);
 
-    connect(m_runWidget->btnStart, &QPushButton::clicked, this, &FormRun::on_btnStart_clicked);
-    connect(m_runWidget->btnReverse, &QPushButton::clicked, this, &FormRun::on_btnReverse_clicked);
-    connect(m_runWidget->btnCancel, &QPushButton::clicked, this, &FormRun::on_btnCancel_clicked);
+    connect(m_runWidget->btnStart, &QPushButton::clicked, this, &FormRun::onBtnStartClicked);
+    connect(m_runWidget->btnReverse, &QPushButton::clicked, this, &FormRun::onBtnReverseClicked);
+    connect(m_runWidget->btnCancel, &QPushButton::clicked, this, &FormRun::onBtnCancelClicked);
     connect(m_runWidget->checkIdle, &QCheckBox::clicked, this, [&](bool checked) {
         par.appState.setIdleRun(checked);
     });
@@ -220,7 +220,7 @@ void FormRun::addButtons() {
 #endif
     m_gridButtons->addWidget(m_btnHelp, 1, 13);
 
-    connect(m_btnHome, &QPushButton::clicked, this, &FormRun::on_btnHome_clicked);
+    connect(m_btnHome, &QPushButton::clicked, this, &FormRun::onBtnHomeClicked);
     connect(m_btnHelp, &QPushButton::clicked, this, [&]() { emit helpPageClicked(m_help_file); });
 
     connect(m_btnWireDrive, &QPushButton::clicked, this, [&]() {
@@ -709,7 +709,7 @@ void FormRun::highlightCurrentLine() {
     m_runWidget->txtCode->setExtraSelections(extraSelections);
 }
 
-void FormRun::on_btnHome_clicked() {
+void FormRun::onBtnHomeClicked() {
     stopCncReader();
     stopAdc();
     emit homePageClicked();
@@ -801,7 +801,7 @@ void FormRun::updateButtons() {
     }
 }
 
-void FormRun::on_btnStart_clicked() {
+void FormRun::onBtnStartClicked() {
     blockSignals(true);
 
     const auto guard = qScopeGuard([this]() {
@@ -941,7 +941,7 @@ void FormRun::on_btnStart_clicked() {
     updateButtons();
 }
 
-void FormRun::on_btnReverse_clicked() {
+void FormRun::onBtnReverseClicked() {
     if (par.appState.state() != AppState::STATES::ST_PAUSE)
         return;
 
@@ -973,7 +973,7 @@ void FormRun::on_btnReverse_clicked() {
     }
 }
 
-void FormRun::on_btnCancel_clicked() {
+void FormRun::onBtnCancelClicked() {
     blockSignals(true);
 
     const auto guard = qScopeGuard([this]() {

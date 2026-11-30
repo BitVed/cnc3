@@ -79,10 +79,10 @@ class FormRun : public QWidget {
     void stopAdc();
 
 private slots:
-    void on_btnHome_clicked();
-    void on_btnStart_clicked();
-    void on_btnReverse_clicked();
-    void on_btnCancel_clicked();
+    void onBtnHomeClicked();
+    void onBtnStartClicked();
+    void onBtnReverseClicked();
+    void onBtnCancelClicked();
 
     void highlightCurrentLine();
 
