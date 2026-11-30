@@ -5,6 +5,7 @@
 #include <QPushButton>
 #include <QSpinBox>
 #include <QGroupBox>
+#include <QTimer>
 
 #include "program_param.h"
 #include "pult_widget.h"
@@ -19,6 +20,8 @@ class FormPult : public QWidget {
 
     ProgramParam& par;
     PultWidget* pultWidget;
+    QTimer m_cncPollTimer, m_adcPollTimer;
+
     bool m_cncReaderEna {false}, m_adcEnable {false}, m_running_reg {false};
 
     QLabel *labelWidth, *labelRatio, *labelCurrent, *labelRoll;

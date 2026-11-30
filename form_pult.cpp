@@ -24,6 +24,12 @@ FormPult::FormPult(ProgramParam& par, QWidget *parent) :
 
     this->setLayout(mainLayout);
 
+    m_cncPollTimer.setSingleShot(true);
+    m_adcPollTimer.setSingleShot(true);
+
+    connect(&m_cncPollTimer, &QTimer::timeout, this, &FormPult::readCutState);
+    connect(&m_adcPollTimer, &QTimer::timeout, this, &FormPult::readAdc);
+
     connect(pultWidget->btnStart, &QPushButton::clicked, this, [&](bool) {
         this->on_btnMove_clicked();
         m_running_reg = false;
@@ -434,16 +440,18 @@ void FormPult::on_btnCancel_clicked() {
 #endif
 
 void FormPult::startCncReader() {
-    if (par.cnc.isOpen()) {
-        qDebug()<<"CNC reader: Start";
+    if (!m_cncReaderEna && par.cnc.isOpen()) {
+        qDebug() << "CNC reader: Start";
         m_cncReaderEna = true;
         readCutState();
     }
 }
 
 void FormPult::stopCncReader() {
-    qDebug()<<"CNC reader: Stop";
+    qDebug() << "CNC reader: Stop";
+
     m_cncReaderEna = false;
+    m_cncPollTimer.stop();
 }
 
 void FormPult::blockSignals(bool value) {
@@ -599,7 +607,8 @@ void FormPult::readCutState() {
 
         blockSignals(false);
 
-        QTimer::singleShot(POLLING_TIME, this, &FormPult::readCutState);
+        if (m_cncReaderEna)
+            m_cncPollTimer.start(POLLING_TIME);
     }
 }
 
@@ -611,24 +620,31 @@ void FormPult::controlsEnable(bool ena, bool force) {
 }
 
 void FormPult::startAdc() { // on init
-    if (par.cnc.isOpen()) {
-        qDebug()<<"ADC: Start";
+    if (!par.cnc.isOpen()) {
+        stopAdc();
+        return;
+    }
+
+    if (!m_adcEnable) {
+        qDebug() << "ADC: Start";
         m_adcEnable = true;
         readAdc();
     }
-    else
-        m_adcEnable = false;
 }
 
 void FormPult::stopAdc() { // at to home
-    qDebug()<<"ADC: Stop";
+    qDebug() << "ADC: Stop";
+
     m_adcEnable = false;
+    m_adcPollTimer.stop();
 }
 
 void FormPult::readAdc() {
     if (m_adcEnable) {
         cnc_adc_volt_t adc = par.cnc.readADCVolt();
         pultWidget->setAdc(adc);
-        QTimer::singleShot(ADC_POLLING_TIME, this, &FormPult::readAdc);
+
+        if (m_adcEnable)
+            m_adcPollTimer.start(ADC_POLLING_TIME);
     }
 }
