@@ -261,7 +261,7 @@ public:
     bool writeEncXYEna(bool ena);
     bool writeUVEna(bool ena);
 
-    bool writeRollVel(unsigned value);
+    bool writeWireSpeed(unsigned value);
     bool writeEnableLowHighVolt(bool value);
     bool writeCurrentIndex(size_t index);
     bool writePulseWidth(unsigned value);

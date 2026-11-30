@@ -218,7 +218,7 @@ void FormPult::on_btnMove_clicked(bool dir)
 }
 
 
-void FormPult::onStoneSpeedChanged()
+void FormPult::onStoneFeedRateChanged()
 {
     if (!m_stoneActive || !m_stoneMoving)
         return;

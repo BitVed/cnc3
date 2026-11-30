@@ -99,26 +99,26 @@ void FormRun::addButtons() {
     m_btnHelp->setStatusTip(tr("Open Help") + "   F1");
     m_btnHelp->setShortcut(QKeySequence::HelpContents);
 
-    m_btnBreak = new QPushButton(tr("WB CTRL"));
-    m_btnBreak->setCheckable(true);
-    m_btnBreak->setStatusTip(tr("Wire break control on/off"));
-    QPalette palButton = m_btnBreak->palette();
+    m_btnWireBreak = new QPushButton(tr("WB CTRL"));
+    m_btnWireBreak->setCheckable(true);
+    m_btnWireBreak->setStatusTip(tr("Wire break control on/off"));
+    QPalette palButton = m_btnWireBreak->palette();
     palButton.setColor(QPalette::Disabled, QPalette::Button, Qt::darkGreen); //...
-    m_btnBreak->setPalette(palButton);
+    m_btnWireBreak->setPalette(palButton);
 
     m_btnPump = new QPushButton(tr("Pump"));
     m_btnPump->setCheckable(true);
     m_btnPump->setStatusTip(tr("Pump on/off"));
 
-    m_btnRoll = new QPushButton(tr("Wire"));
-    m_btnRoll->setCheckable(true);
-    m_btnRoll->setStatusTip(tr("Wire drive on/off"));
+    m_btnWireDrive = new QPushButton(tr("Wire"));
+    m_btnWireDrive->setCheckable(true);
+    m_btnWireDrive->setStatusTip(tr("Wire drive on/off"));
 
-    m_btnRollVelDec = new QPushButton(tr("DEC"));
-    m_btnRollVelDec->setStatusTip(tr("Decrease wire speed"));
+    m_btnWireSpeedDec = new QPushButton(tr("DEC"));
+    m_btnWireSpeedDec->setStatusTip(tr("Decrease wire speed"));
 
-    m_btnRollVelInc = new QPushButton(tr("INC"));
-    m_btnRollVelInc->setStatusTip(tr("Increase wire speed"));
+    m_btnWireSpeedInc = new QPushButton(tr("INC"));
+    m_btnWireSpeedInc->setStatusTip(tr("Increase wire speed"));
 
     m_btnHighVolt = new QPushButton;
 #ifndef STONE
@@ -179,7 +179,7 @@ void FormRun::addButtons() {
 #endif
 
     m_buttons = {
-        m_btnBreak, m_btnPump, m_btnRoll, m_btnRollVelDec, m_btnRollVelInc,\
+        m_btnWireBreak, m_btnPump, m_btnWireDrive, m_btnWireSpeedDec, m_btnWireSpeedInc,\
         m_btnHighVolt, m_btnCurrentDec, m_btnCurrentInc, m_btnWidthDec, m_btnWidthInc, m_btnRatioInc, m_btnRatioDec,\
         m_btnHome, m_btnHelp
 #ifndef STONE
@@ -189,11 +189,11 @@ void FormRun::addButtons() {
 
 #ifdef STONE
     m_gridButtons->addWidget(m_btnHome, 1, 0);
-    m_gridButtons->addWidget(m_btnBreak, 1, 1);
+    m_gridButtons->addWidget(m_btnWireBreak, 1, 1);
     m_gridButtons->addWidget(m_btnPump, 1, 2);
-    m_gridButtons->addWidget(m_btnRoll, 1, 3);
-    m_gridButtons->addWidget(m_btnRollVelDec, 1, 4);
-    m_gridButtons->addWidget(m_btnRollVelInc, 1, 5);
+    m_gridButtons->addWidget(m_btnWireDrive, 1, 3);
+    m_gridButtons->addWidget(m_btnWireSpeedDec, 1, 4);
+    m_gridButtons->addWidget(m_btnWireSpeedInc, 1, 5);
     m_gridButtons->addWidget(m_btnHighVolt, 1, 6);
     m_gridButtons->addWidget(m_btnCurrentDec, 1, 7);
     m_gridButtons->addWidget(m_btnCurrentInc, 1, 8);
@@ -223,10 +223,10 @@ void FormRun::addButtons() {
     connect(m_btnHome, &QPushButton::clicked, this, &FormRun::on_btnHome_clicked);
     connect(m_btnHelp, &QPushButton::clicked, this, [&]() { emit helpPageClicked(m_help_file); });
 
-    connect(m_btnRoll, &QPushButton::clicked, this, [&]() {
+    connect(m_btnWireDrive, &QPushButton::clicked, this, [&]() {
         blockSignals(true);
         try {            
-            par.cnc.writeRollEnable( m_btnRoll->isChecked() );
+            par.cnc.writeRollEnable( m_btnWireDrive->isChecked() );
         }
         catch (...) {}
         blockSignals(false);
@@ -241,10 +241,10 @@ void FormRun::addButtons() {
         blockSignals(false);
     });
 
-    connect(m_btnBreak, &QPushButton::clicked, this, [&]() {
+    connect(m_btnWireBreak, &QPushButton::clicked, this, [&]() {
         blockSignals(true);
         try {            
-            par.cnc.writeWireEnable( m_btnBreak->isChecked() );
+            par.cnc.writeWireEnable( m_btnWireBreak->isChecked() );
         }
         catch (...) {}
         blockSignals(false);
@@ -279,8 +279,8 @@ void FormRun::addButtons() {
         blockSignals(false);
     });
 
-    connect(m_btnRollVelInc, &QPushButton::clicked, this, [&]() { m_numRollVel->stepUp(); });
-    connect(m_btnRollVelDec, &QPushButton::clicked, this, [&]() { m_numRollVel->stepDown(); });
+    connect(m_btnWireSpeedInc, &QPushButton::clicked, this, [&]() { m_numWireSpeed->stepUp(); });
+    connect(m_btnWireSpeedDec, &QPushButton::clicked, this, [&]() { m_numWireSpeed->stepDown(); });
     connect(m_btnWidthInc, &QPushButton::clicked, this, [&]() { m_numWidth->stepUp(); });
     connect(m_btnWidthDec, &QPushButton::clicked, this, [&]() { m_numWidth->stepDown(); });
     connect(m_btnRatioInc, &QPushButton::clicked, this, [&]() { m_numRatio->stepUp(); });
@@ -290,8 +290,8 @@ void FormRun::addButtons() {
 }
 
 void FormRun::createSpinBoxes() {
-    m_numRollVel = new QSpinBox;
-    m_numRollVel->setRange(cnc_param::ROLL_MIN, cnc_param::ROLL_MAX);
+    m_numWireSpeed = new QSpinBox;
+    m_numWireSpeed->setRange(cnc_param::ROLL_MIN, cnc_param::ROLL_MAX);
 
     m_numCurrent = new QSpinBox;
     m_numCurrent->setRange(cnc_param::CURRENT_MIN, cnc_param::CURRENT_MAX);
@@ -302,10 +302,10 @@ void FormRun::createSpinBoxes() {
     m_numRatio = new QSpinBox;
     m_numRatio->setRange(cnc_param::PULSE_RATIO_MIN, cnc_param::PULSE_RATIO_MAX);
 
-    m_numBoxes = {m_numRollVel, m_numWidth, m_numRatio, m_numCurrent};
+    m_numBoxes = {m_numWireSpeed, m_numWidth, m_numRatio, m_numCurrent};
 
     m_labelRoll = new QLabel(tr("Wire Speed") + ": ");
-    m_labelRoll->setBuddy(m_numRollVel);
+    m_labelRoll->setBuddy(m_numWireSpeed);
     m_labelWidth = new QLabel(tr("Width") + ": ");
     m_labelWidth->setBuddy(m_numWidth);
     m_labelRatio = new QLabel(tr("Ratio") + ": ");
@@ -320,7 +320,7 @@ void FormRun::createSpinBoxes() {
 
     m_groupRoll->setLayout(new QHBoxLayout);
     m_groupRoll->layout()->addWidget(m_labelRoll);
-    m_groupRoll->layout()->addWidget(m_numRollVel);
+    m_groupRoll->layout()->addWidget(m_numWireSpeed);
 
     m_groupWidth->setLayout(new QHBoxLayout);
     m_groupWidth->layout()->addWidget(m_labelWidth);
@@ -346,10 +346,10 @@ void FormRun::createSpinBoxes() {
     m_gridButtons->addWidget(m_groupRatio, 0, 10, 1, 2);
 #endif
 
-    connect(m_numRollVel, QOverload<int>::of(&QSpinBox::valueChanged), this, [=](int x) {
+    connect(m_numWireSpeed, QOverload<int>::of(&QSpinBox::valueChanged), this, [=](int x) {
         blockSignals(true);
         try {
-            par.cnc.writeRollVel(static_cast<unsigned>(x));
+            par.cnc.writeWireSpeed(static_cast<unsigned>(x));
         } catch (...) {}
         blockSignals(false);
     });
@@ -438,15 +438,15 @@ void FormRun::createSpinBoxes() {
 }
 
 void FormRun::blockSignals(bool value) {
-    m_btnRoll->blockSignals(value);
+    m_btnWireDrive->blockSignals(value);
     m_btnPump->blockSignals(value);
-    m_btnBreak->blockSignals(value);
+    m_btnWireBreak->blockSignals(value);
     m_btnHighVolt->blockSignals(value);
 #ifndef STONE
     m_btnLowHighVolt->blockSignals(value);
 #endif
 
-    m_numRollVel->blockSignals(value);
+    m_numWireSpeed->blockSignals(value);
     m_numWidth->blockSignals(value);
     m_numRatio->blockSignals(value);
     m_numCurrent->blockSignals(value);
@@ -739,7 +739,7 @@ void FormRun::updateButtons() {
                                   {statusStart, tr("Go to back"), tr("Cancel program")});
         m_btnHome->setEnabled(true);
 
-        if (par.appState.idleRun() || (m_btnBreak->isChecked() && m_btnPump->isChecked() && m_btnRoll->isChecked()))
+        if (par.appState.idleRun() || (m_btnWireBreak->isChecked() && m_btnPump->isChecked() && m_btnWireDrive->isChecked()))
             m_runWidget->setButtonsEnabled(1,0,0,1);
         else
             m_runWidget->setButtonsEnabled(0,0,0,1);
@@ -750,7 +750,7 @@ void FormRun::updateButtons() {
                                   {statusStart, tr("Go to back"), tr("Cancel program")});
         m_btnHome->setEnabled(true);
 
-        if (par.appState.idleRun() || (m_btnBreak->isChecked() && m_btnPump->isChecked() && m_btnRoll->isChecked()))
+        if (par.appState.idleRun() || (m_btnWireBreak->isChecked() && m_btnPump->isChecked() && m_btnWireDrive->isChecked()))
             m_runWidget->setButtonsEnabled(1,0,0,1);
         else
             m_runWidget->setButtonsEnabled(0,0,0,1);
@@ -767,7 +767,7 @@ void FormRun::updateButtons() {
                                   {statusStart, tr("Go to back"), tr("Cancel program")});
         m_btnHome->setEnabled(false);
 
-        if (par.appState.idleRun() || (m_btnBreak->isChecked() && m_btnPump->isChecked() && m_btnRoll->isChecked()))
+        if (par.appState.idleRun() || (m_btnWireBreak->isChecked() && m_btnPump->isChecked() && m_btnWireDrive->isChecked()))
             m_runWidget->setButtonsEnabled(1,1,1,1);
         else
             m_runWidget->setButtonsEnabled(0,1,1,1);
@@ -845,7 +845,7 @@ void FormRun::on_btnStart_clicked() {
                 par.cnc.imitEna(false);
 
                 if  (m_runWidget->checkIdle->isChecked() ||
-                    (m_btnBreak->isChecked() && m_btnPump->isChecked() && m_btnRoll->isChecked()))
+                    (m_btnWireBreak->isChecked() && m_btnPump->isChecked() && m_btnWireDrive->isChecked()))
                 {
                     if (!m_runWidget->checkIdle->isChecked())
                         par.cnc.writeHoldEnable(true);
@@ -912,7 +912,7 @@ void FormRun::on_btnStart_clicked() {
 
     case AppState::STATES::ST_PAUSE:
         if  (m_runWidget->checkIdle->isChecked() ||
-            (m_btnBreak->isChecked() && m_btnPump->isChecked() && m_btnRoll->isChecked()))
+            (m_btnWireBreak->isChecked() && m_btnPump->isChecked() && m_btnWireDrive->isChecked()))
         {
             if (!m_runWidget->checkIdle->isChecked())
                 par.cnc.writeHoldEnable(true);
@@ -976,18 +976,31 @@ void FormRun::on_btnReverse_clicked() {
 void FormRun::on_btnCancel_clicked() {
     blockSignals(true);
 
+    const auto guard = qScopeGuard([this]() {
+        blockSignals(false);
+    });
+
     try {
         par.saveCncContext();
-        int roll_vel = m_numRollVel->value();
+        int wire_speed = m_numWireSpeed->value();
 
-        par.cnc.cancelReq();
-        par.cnc.writeRollVel(roll_vel);
+        if (!par.cnc.cancelReq()) {
+            m_report.writeLine(tr("CNC cancel request failed"));
+            updateButtons();
+            return;
+        }
+
+        if (!par.cnc.writeWireSpeed(wire_speed))
+            m_report.writeLine(tr("Cannot restore wire speed"));
 
         par.appState.next(AppState::BUTTON::SIG_CANCEL);
         updateButtons();
-    } catch (...) {}
 
-    blockSignals(false);    
+    } catch (const std::exception& e) {
+        m_report.writeLine(tr("Error: ") + QString::fromUtf8(e.what()));
+    } catch (...) {
+        m_report.writeLine(tr("CNC cancel unknown exception"));
+    }
 }
 
 void FormRun::setCursor(int row) {
@@ -1067,23 +1080,23 @@ void FormRun::readCncContext() {
 
             m_runWidget->setLimitSwitches(ctx.limitSwitches());
 
-            m_btnRoll->setChecked(ctx.isRollEnable());
+            m_btnWireDrive->setChecked(ctx.isRollEnable());
             m_btnPump->setChecked(ctx.pumpEnabled());
-            m_btnBreak->setChecked(ctx.wireControlEnabled());
+            m_btnWireBreak->setChecked(ctx.wireControlEnabled());
             m_btnHighVolt->setChecked(ctx.highVoltageEnabled());
 
             m_runWidget->btnHold->setChecked(ctx.hold());
 
-            if (ctx.rollVelocity() < m_numRollVel->minimum()) {
-                m_numRollVel->setValue(m_numRollVel->minimum());
+            if (ctx.rollVelocity() < m_numWireSpeed->minimum()) {
+                m_numWireSpeed->setValue(m_numWireSpeed->minimum());
 //                qDebug("Error: MIN CNC Roll Vel: %x", static_cast<unsigned>(ctx.rollVelocity()));
             }
-            else if (ctx.rollVelocity() > m_numRollVel->maximum()) {
-                m_numRollVel->setValue(m_numRollVel->maximum());
+            else if (ctx.rollVelocity() > m_numWireSpeed->maximum()) {
+                m_numWireSpeed->setValue(m_numWireSpeed->maximum());
                 qDebug("Error: MAX CNC Roll Vel: %x", static_cast<unsigned>(ctx.rollVelocity()));
             }
             else
-                m_numRollVel->setValue(ctx.rollVelocity());
+                m_numWireSpeed->setValue(ctx.rollVelocity());
 
             if (ctx.pulseWidth() < m_numWidth->minimum()) {
                 m_numWidth->setValue(m_numWidth->minimum());

@@ -24,13 +24,13 @@ class FormPult : public QWidget {
     QLabel *labelWidth, *labelRatio, *labelCurrent, *labelRoll;
     std::vector<QLabel*> labels;
 
-    QSpinBox *numWidth, *numRatio, *numCurrent, *numRollVel;
+    QSpinBox *numWidth, *numRatio, *numCurrent, *numWireSpeed;
     std::vector<QSpinBox*> nums;
 
     QGroupBox *groupWidth, *groupRatio, *groupCurrent, *groupRoll;
 
-    QPushButton *btnHome, *btnRoll, *btnPump, *btnBreak, *btnHighVolt, *btnWidthDec, *btnWidthInc, *btnRatioInc, *btnRatioDec,\
-        *btnCurrentDec, *btnCurrentInc, *btnRollVelDec, *btnRollVelInc, *btnHelp;
+    QPushButton *btnHome, *btnWireDrive, *btnPump, *btnWireBreak, *btnHighVolt, *btnWidthDec, *btnWidthInc, *btnRatioInc, *btnRatioDec,\
+        *btnCurrentDec, *btnCurrentInc, *btnWireSpeedDec, *btnWireSpeedInc, *btnHelp;
 
 #ifndef STONE
     QPushButton *btnLowHighVolt = nullptr;
@@ -52,7 +52,7 @@ class FormPult : public QWidget {
     int32_t m_stoneTargetX = 0;
     int32_t m_stoneTargetY = 0;
 
-    void onStoneSpeedChanged();
+    void onStoneFeedRateChanged();
     void updateStoneMotion(const CncContext& ctx);
 #endif
 

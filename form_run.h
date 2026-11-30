@@ -24,12 +24,12 @@ class FormRun : public QWidget {
     std::list<std::string> m_gframes;
 
     QLabel *m_labelWidth, *m_labelRatio, *m_labelCurrent, *m_labelRoll;
-    QSpinBox *m_numWidth, *m_numRatio, *m_numCurrent, *m_numRollVel;
+    QSpinBox *m_numWidth, *m_numRatio, *m_numCurrent, *m_numWireSpeed;
     std::vector<QSpinBox*> m_numBoxes;
     QGroupBox *m_groupWidth, *m_groupRatio, *m_groupCurrent, *m_groupRoll;
 
-    QPushButton *m_btnHome, *m_btnRoll, *m_btnPump, *m_btnBreak, *m_btnHighVolt, *m_btnWidthDec, *m_btnWidthInc, *m_btnRatioInc, *m_btnRatioDec,\
-        *m_btnCurrentDec, *m_btnCurrentInc, *m_btnRollVelDec, *m_btnRollVelInc, *m_btnHelp;
+    QPushButton *m_btnHome, *m_btnWireDrive, *m_btnPump, *m_btnWireBreak, *m_btnHighVolt, *m_btnWidthDec, *m_btnWidthInc, *m_btnRatioInc, *m_btnRatioDec,\
+        *m_btnCurrentDec, *m_btnCurrentInc, *m_btnWireSpeedDec, *m_btnWireSpeedInc, *m_btnHelp;
 
 #ifndef STONE
     QPushButton *m_btnLowHighVolt {nullptr};

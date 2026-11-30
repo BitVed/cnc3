@@ -604,7 +604,7 @@ void Cnc::initialContext(const cnc_context_t& ctx) {
     writeWireEnable(ctx.field.wire_ena);
 //    writeVoltageEnable(ctx.field.voltage_ena);
     writeHoldEnable(ctx.field.hold_ena);
-    writeRollVel(ctx.field.roll_vel);
+    writeWireSpeed(ctx.field.roll_vel);
     writeEnableLowHighVolt(ctx.field.low_hv_ena);
     writeCurrentIndex(ctx.field.current_index);
     writePulseWidth(ctx.field.pulse_width);
@@ -905,7 +905,7 @@ bool Cnc::writeEncXYEna(bool ena) {
 //    return writeSetBits(ADDR::BOOL_SET, 8, 1, ena);
 //}
 
-bool Cnc::writeRollVel(unsigned value) { return writeUInt32(ADDR::ROLL_VEL, value); }
+bool Cnc::writeWireSpeed(unsigned value) { return writeUInt32(ADDR::ROLL_VEL, value); }
 bool Cnc::writeEnableLowHighVolt(bool value) { return writeUInt32(ADDR::LOW_HV, value); }
 bool Cnc::writeCurrentIndex(size_t index) {
     if (index > UINT8_MAX)

@@ -80,23 +80,23 @@ void FormPult::addButtons() {
     btnHelp->setStatusTip(tr("Open Help") + "   F1");
     btnHelp->setShortcut(QKeySequence::HelpContents);
 
-    btnBreak = new QPushButton(tr("WB CTRL"));
-    btnBreak->setCheckable(true);
-    btnBreak->setStatusTip(tr("Wire break control on/off"));
+    btnWireBreak = new QPushButton(tr("WB CTRL"));
+    btnWireBreak->setCheckable(true);
+    btnWireBreak->setStatusTip(tr("Wire break control on/off"));
 
     btnPump = new QPushButton(tr("Pump"));
     btnPump->setCheckable(true);
     btnPump->setStatusTip(tr("Pump on/off"));
 
-    btnRoll = new QPushButton(tr("Wire"));
-    btnRoll->setCheckable(true);
-    btnRoll->setStatusTip(tr("Wire drive on/off"));
+    btnWireDrive = new QPushButton(tr("Wire"));
+    btnWireDrive->setCheckable(true);
+    btnWireDrive->setStatusTip(tr("Wire drive on/off"));
 
-    btnRollVelDec = new QPushButton(tr("DEC"));
-    btnRollVelDec->setStatusTip(tr("Decrease wire speed"));
+    btnWireSpeedDec = new QPushButton(tr("DEC"));
+    btnWireSpeedDec->setStatusTip(tr("Decrease wire speed"));
 
-    btnRollVelInc = new QPushButton(tr("INC"));
-    btnRollVelInc->setStatusTip(tr("Increase wire speed"));
+    btnWireSpeedInc = new QPushButton(tr("INC"));
+    btnWireSpeedInc->setStatusTip(tr("Increase wire speed"));
 
     btnHighVolt = new QPushButton;
     btnHighVolt->setCheckable(true);
@@ -157,7 +157,7 @@ void FormPult::addButtons() {
 #endif
 
     buttons = {
-        btnHome, btnHelp, btnBreak, btnPump, btnRoll, btnRollVelDec, btnRollVelInc,
+        btnHome, btnHelp, btnWireBreak, btnPump, btnWireDrive, btnWireSpeedDec, btnWireSpeedInc,
         btnHighVolt, btnCurrentDec, btnCurrentInc, btnWidthDec, btnWidthInc, btnRatioInc, btnRatioDec
 #ifndef STONE
         , btnLowHighVolt
@@ -166,11 +166,11 @@ void FormPult::addButtons() {
 
 #ifdef STONE
     gridButtons->addWidget(btnHome, 1, 0);
-    gridButtons->addWidget(btnBreak, 1, 1);
+    gridButtons->addWidget(btnWireBreak, 1, 1);
     gridButtons->addWidget(btnPump, 1, 2);
-    gridButtons->addWidget(btnRoll, 1, 3);
-    gridButtons->addWidget(btnRollVelDec, 1, 4);
-    gridButtons->addWidget(btnRollVelInc, 1, 5);
+    gridButtons->addWidget(btnWireDrive, 1, 3);
+    gridButtons->addWidget(btnWireSpeedDec, 1, 4);
+    gridButtons->addWidget(btnWireSpeedInc, 1, 5);
     gridButtons->addWidget(btnHighVolt, 1, 6);
     gridButtons->addWidget(btnCurrentDec, 1, 7);
     gridButtons->addWidget(btnCurrentInc, 1, 8);
@@ -200,9 +200,9 @@ void FormPult::addButtons() {
     connect(btnHome, &QPushButton::clicked, this, &FormPult::on_btnHome_clicked);
     connect(btnHelp, &QPushButton::clicked, this, [&]() { emit helpPageClicked(help_file); });
 
-    connect(btnRoll, &QPushButton::clicked, this, [&]() {
+    connect(btnWireDrive, &QPushButton::clicked, this, [&]() {
         try {
-            par.cnc.writeRollEnable( btnRoll->isChecked() );
+            par.cnc.writeRollEnable( btnWireDrive->isChecked() );
         } catch (...) {}
     });
 
@@ -212,9 +212,9 @@ void FormPult::addButtons() {
         } catch (...) {}
     });
 
-    connect(btnBreak, &QPushButton::clicked, this, [&]() {
+    connect(btnWireBreak, &QPushButton::clicked, this, [&]() {
         try {
-            par.cnc.writeWireEnable( btnBreak->isChecked() );
+            par.cnc.writeWireEnable( btnWireBreak->isChecked() );
         } catch (...) {}
     });
 
@@ -230,8 +230,8 @@ void FormPult::addButtons() {
         } catch (...) {}
     });
 
-    connect(btnRollVelInc, &QPushButton::clicked, [&]() { numRollVel->stepUp(); });
-    connect(btnRollVelDec, &QPushButton::clicked, [&]() { numRollVel->stepDown(); });
+    connect(btnWireSpeedInc, &QPushButton::clicked, [&]() { numWireSpeed->stepUp(); });
+    connect(btnWireSpeedDec, &QPushButton::clicked, [&]() { numWireSpeed->stepDown(); });
     connect(btnCurrentInc, &QPushButton::clicked, [&]() { numCurrent->stepUp(); });
     connect(btnCurrentDec, &QPushButton::clicked, [&]() { numCurrent->stepDown(); });
     connect(btnWidthInc, &QPushButton::clicked, [&]() { numWidth->stepUp(); });
@@ -247,8 +247,8 @@ void FormPult::addButtons() {
 }
 
 void FormPult::createButtonLayout() {
-    numRollVel = new QSpinBox;
-    numRollVel->setRange(1, 7);
+    numWireSpeed = new QSpinBox;
+    numWireSpeed->setRange(1, 7);
     numWidth = new QSpinBox;
     numWidth->setRange(2, 99);
     numRatio = new QSpinBox;
@@ -256,10 +256,10 @@ void FormPult::createButtonLayout() {
     numCurrent = new QSpinBox;
     numCurrent->setRange(0, 11);
 
-    nums = {numRollVel, numCurrent, numWidth, numRatio};
+    nums = {numWireSpeed, numCurrent, numWidth, numRatio};
 
     labelRoll = new QLabel(tr("Wire Speed") + ": ");
-    labelRoll->setBuddy(numRollVel);
+    labelRoll->setBuddy(numWireSpeed);
     labelWidth = new QLabel(tr("Width") + ": ");
     labelWidth->setBuddy(numWidth);
     labelRatio = new QLabel(tr("Ratio") + ": ");
@@ -276,7 +276,7 @@ void FormPult::createButtonLayout() {
 
     groupRoll->setLayout(new QHBoxLayout);
     groupRoll->layout()->addWidget(labelRoll);
-    groupRoll->layout()->addWidget(numRollVel);
+    groupRoll->layout()->addWidget(numWireSpeed);
 
     groupWidth->setLayout(new QHBoxLayout);
     groupWidth->layout()->addWidget(labelWidth);
@@ -302,7 +302,7 @@ void FormPult::createButtonLayout() {
     gridButtons->addWidget(groupRatio, 0, 10, 1, 2);
 #endif
 
-    connect(numRollVel, QOverload<int>::of(&QSpinBox::valueChanged), this, [=](int x) { par.cnc.writeRollVel(static_cast<unsigned>(x)); });
+    connect(numWireSpeed, QOverload<int>::of(&QSpinBox::valueChanged), this, [=](int x) { par.cnc.writeWireSpeed(static_cast<unsigned>(x)); });
     connect(numWidth,   QOverload<int>::of(&QSpinBox::valueChanged), this, [=](int x) { par.cnc.writePulseWidth(static_cast<unsigned>(x)); });
     connect(numRatio,   QOverload<int>::of(&QSpinBox::valueChanged), this, [=](int x) { par.cnc.writePulseRatio(static_cast<unsigned>(x)); });
     connect(numCurrent, QOverload<int>::of(&QSpinBox::valueChanged), this, [=](int x) { par.cnc.writeCurrentIndex(static_cast<unsigned>(x)); });
@@ -324,7 +324,7 @@ void FormPult::createButtonLayout() {
     pultWidget->numSpeed->setKeyboardTracking(false);
 
     connect(pultWidget->numSpeed, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double) {
-            onStoneSpeedChanged();
+            onStoneFeedRateChanged();
     });
 #endif
 
@@ -447,15 +447,15 @@ void FormPult::stopCncReader() {
 }
 
 void FormPult::blockSignals(bool value) {
-    btnRoll->blockSignals(value);
+    btnWireDrive->blockSignals(value);
     btnPump->blockSignals(value);
-    btnBreak->blockSignals(value);
+    btnWireBreak->blockSignals(value);
     btnHighVolt->blockSignals(value);
 #ifndef STONE
     btnLowHighVolt->blockSignals(value);
 #endif
 
-    numRollVel->blockSignals(value);
+    numWireSpeed->blockSignals(value);
     numWidth->blockSignals(value);
     numRatio->blockSignals(value);
     numCurrent->blockSignals(value);
@@ -487,23 +487,23 @@ void FormPult::readCutState() {
 
             pultWidget->setLimitSwitches(ctx.limitSwitches());
 
-            btnRoll->setChecked(ctx.isRollEnable());
+            btnWireDrive->setChecked(ctx.isRollEnable());
             btnPump->setChecked(ctx.pumpEnabled());
-            btnBreak->setChecked(ctx.wireControlEnabled());
+            btnWireBreak->setChecked(ctx.wireControlEnabled());
             btnHighVolt->setChecked(ctx.highVoltageEnabled());
 
             pultWidget->btnHold->setChecked(ctx.hold());
 
-            if (ctx.rollVelocity() < numRollVel->minimum()) {
-                numRollVel->setValue(numRollVel->minimum());
+            if (ctx.rollVelocity() < numWireSpeed->minimum()) {
+                numWireSpeed->setValue(numWireSpeed->minimum());
 //                qDebug("Error: MIN CNC Roll Vel: %x", static_cast<unsigned>(ctx.rollVelocity()));
             }
-            else if (ctx.rollVelocity() > numRollVel->maximum()) {
-                numRollVel->setValue(numRollVel->maximum());
+            else if (ctx.rollVelocity() > numWireSpeed->maximum()) {
+                numWireSpeed->setValue(numWireSpeed->maximum());
                 qDebug("Error: MAX CNC Roll Vel: %x", static_cast<unsigned>(ctx.rollVelocity()));
             }
             else
-                numRollVel->setValue(ctx.rollVelocity());
+                numWireSpeed->setValue(ctx.rollVelocity());
 
             if (ctx.pulseWidth() < numWidth->minimum()) {
                 numWidth->setValue(numWidth->minimum());
