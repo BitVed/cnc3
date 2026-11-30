@@ -831,7 +831,7 @@ deque<ContourPair> GCode::getContours(vector<pair<size_t, size_t>>* const map) c
 
                     case 2: case 3:
                         if (cmd.isUV())
-                            addArc(*contours.back().top(), cmd, inc_ena, offset_uv, U, V, cmd.G() == 3, LAYER_T::TOP);
+                            addArc(*contours.back().top(), cmd, inc_ena, offset_uv, U, V, cmd.G2() == 3, LAYER_T::TOP);
 
                         break;
 
