@@ -702,7 +702,8 @@ void GCode::RtoIJ() {
                             fpoint_t B(X,Y);
                             SegmentArc arc(A, B, cmd.R(), cmd.G() == 3);
 
-                            frame.replaceRtoIJ(true, arc.center());
+                            const fpoint_t C = arc.center();
+                            frame.replaceRtoIJ(true, fpoint_t(C.x - A.x, C.y - A.y));
                         }
                     }
                         break;
@@ -731,7 +732,8 @@ void GCode::RtoIJ() {
                             fpoint_t B2(U,V);
                             SegmentArc arc(A2, B2, cmd.R2(), cmd.G2() == 3);
 
-                            frame.replaceRtoIJ(false, arc.center());
+                            const fpoint_t C = arc.center();
+                            frame.replaceRtoIJ(false, fpoint_t(C.x - A2.x, C.y - A2.y));
                         }
                     }
                         break;
