@@ -1,4 +1,6 @@
 #include <clocale>
+#include <cmath>
+
 #include "string_parser.h"
 
 using namespace std;
@@ -70,8 +72,9 @@ bool StringParser::getInt(int &d) {
 bool StringParser::getDouble(double &d) {
     size_t len;
     try {
-        d = stod(m_str.substr(m_pos), &len);
-        if (len != 0) {
+        const double value = stod(m_str.substr(m_pos), &len);
+        if (len != 0 && std::isfinite(value)) {
+            d = value;
             m_pos += len;
             return true;
         }
