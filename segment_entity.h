@@ -137,9 +137,9 @@ public:
         m_roll_vel.value = value <= UINT8_MAX ? value : UINT8_MAX;
         m_roll_vel.valid = true;
     }
-    uint rollVel() const { return m_roll_vel.valid ? m_roll_vel.value : 0; }
+    uint wireSpeed() const { return m_roll_vel.valid ? m_roll_vel.value : 0; }
     void invalidateRollVel() { m_roll_vel.valid = false; }
-    bool hasRollVel() const { return m_roll_vel.valid; }
+    bool hasWireSpeed() const { return m_roll_vel.valid; }
 
     void setPause(uint value) {
         m_pause.value = value <= UINT16_MAX ? value : UINT16_MAX;

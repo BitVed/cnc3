@@ -165,9 +165,15 @@ bool GCode::generate(const cut_t& cut, const deque<ContourPair>& contours, const
 //                        frames.push_back(GFrame::M0());
 
 #if defined(STONE)
-                    const SegmentEntity* ent = contours.front().bot()->front();
+                    if (pair.botEmpty()) {
+                        frames.clear();
+                        m_error = "XY contour empty";
+                        return false;
+                    }
 
-                    M105.value = ent->hasRollVel() ? ent->rollVel() : 7;
+                    const SegmentEntity* const ent = pair.bot()->front();
+
+                    M105.value = ent->hasWireSpeed() ? ent->wireSpeed() : 7;
                     M105.init = true;
 
                     frames.push_back(GFrame::M105(M105.value));
@@ -227,9 +233,9 @@ bool GCode::generate(const cut_t& cut, const deque<ContourPair>& contours, const
                 while (bot || top) {
                     if (bot) {
                         if (bot->type() == DXF_ENTITY_TYPE::LINE) {
-                            if (bot->hasRollVel()) {
-                                if (!M105.init || M105.value != bot->rollVel()) {
-                                    M105.value = bot->rollVel();
+                            if (bot->hasWireSpeed()) {
+                                if (!M105.init || M105.value != bot->wireSpeed()) {
+                                    M105.value = bot->wireSpeed();
                                     frames.push_back(GFrame::M105(M105.value));
                                 }
                             }
