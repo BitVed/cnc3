@@ -1,12 +1,15 @@
 #include "gframe.h"
 
+#include <algorithm>
+#include <cmath>
+#include <iomanip>
+#include <locale>
 #include <regex>
+#include <sstream>
+
 #include <QString>
 
 #include "string_parser.h"
-#include <cmath>
-#include <sstream>
-#include <algorithm>
 
 using namespace std;
 
@@ -54,12 +57,28 @@ string GEntity::writeString(char ch, uint8_t value) {
 }
 
 string GEntity::writeString(char ch, double value) {
-    double prec = 0.001;
+    constexpr double prec = 0.001;
+
+    value = std::round(value / prec) * prec;
+
+//     if (value <= 0 && value > -prec) value = 0;
+    if (value == 0.0)
+        value = 0.0; // Remove negative zero
+
     stringstream ss;
-    value = round(value / prec) * prec;
-    if (value <= 0 && value > -prec) value = 0;
-    ss<<ch<<value;
-    return ss.str();
+    ss.imbue(std::locale::classic());
+    ss << ch << std::fixed << std::setprecision(3) << value;
+
+    string result = ss.str();
+
+    // Remove unnecessary trailing zeros
+    while (!result.empty() && result.back() == '0')
+        result.pop_back();
+
+    if (!result.empty() && result.back() == '.')
+        result.pop_back();
+
+    return result;
 }
 
 bool GFrame::empty() const {
