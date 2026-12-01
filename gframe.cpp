@@ -320,7 +320,8 @@ GFrame GFrame::parse(string str, bool& err, const GFrame& prev) {
         switch (ch) {
         case 'G': case 'M':
             err = !parser.getInt(newInt);
-            err |= newInt < 0 || newInt > UINT8_MAX;
+
+            if (!err) err = newInt < 0 || newInt > UINT8_MAX;
 
             if (!err) {
                 frame.m_entities.push_back(GEntity(ch, static_cast<uint8_t>(newInt)));
