@@ -478,12 +478,14 @@ void FormPult::readCutState() {
 
         blockSignals(true);
         try {
-            CncContext ctx = par.cnc.readCncContext();
-//            qDebug() << "CNC reader: " + QString(cut_state.toString().c_str());
+            const CncContext ctx = par.cnc.readCncContext();
+
+            if (!ctx.valid())
+                throw std::runtime_error("Invalid CNC context");
 
 #ifdef STONE
-            if (!ctx.valid() || !ctx.isInit())
-                throw std::runtime_error("Invalid CNC context");
+            if (!ctx.isInit())
+                throw std::runtime_error("CNC is not initialized");
 #endif
 
             pultWidget->setMotorView(0, ctx.x());
@@ -593,6 +595,8 @@ void FormPult::readCutState() {
             }
 #endif
         } catch (...) {
+            qWarning() << "Pult: CNC context read failed";
+
 #ifdef STONE
             m_stoneMoving = false;
             controlsEnable(false, true);
@@ -600,8 +604,8 @@ void FormPult::readCutState() {
             if (!m_stoneActive)
                 m_btnHome->setEnabled(true);
 #else
-            controlsEnable(true, true);
-            m_running_reg = false;
+            controlsEnable(false, true);
+            //m_running_reg = false;
 #endif
         }
 
