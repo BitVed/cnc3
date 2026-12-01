@@ -35,7 +35,7 @@ public:
 enum class GCommandType : uint8_t { EMPTY, G, M, PRAGMA };
 
 union GCommandValid {
-    uint16_t data;
+    uint32_t data;
     struct {
         uint32_t G:1;
         uint32_t X:1; // P
