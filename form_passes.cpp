@@ -518,7 +518,7 @@ void FormPasses::createPasses() {
     connect(inputPumpDelay, QOverload<int>::of(&QSpinBox::valueChanged), this, [&](int value)               { par.cutParam.pump_delay = uint16_t(value); });
     connect(checkPumpPause, &QCheckBox::clicked, this, [&](bool checked)                                    { par.cutParam.pump_pause = checked; });
 
-    connect(inputSpeed,     QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value)   { par.cutParam.speed = value; });
+    connect(inputSpeed,     QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value)   { par.cutParam.feed_rate = value; });
 
     connect(checkTapered,   &QCheckBox::clicked, this, [&](bool checked) {
         par.cutParam.uv_ena = checked;
@@ -592,7 +592,7 @@ void FormPasses::init(bool uv_ena) {
     inputPumpDelay->setValue(par.cutParam.pump_delay);
     checkPumpPause->setCheckState((par.cutParam.pump_pause) ? Qt::CheckState::Checked : Qt::CheckState::Unchecked);
 
-    inputSpeed->setValue(par.cutParam.speed);
+    inputSpeed->setValue(par.cutParam.feed_rate);
 
     m_uv_ena = uv_ena;
     par.cutParam.uv_ena = m_uv_ena;

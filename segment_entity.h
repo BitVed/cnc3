@@ -52,7 +52,7 @@ protected:
     struct {
         bool valid;
         uint8_t value;
-    } m_roll_vel {false, 0};
+    } m_wire_speed {false, 0};
 
     struct {
         bool valid;
@@ -62,7 +62,7 @@ protected:
     struct {
         bool valid;
         double value; // mm/min
-    } m_speed {false, 0};
+    } m_feed_rate {false, 0};
 
     std::string m_layer = std::string();
 
@@ -125,21 +125,21 @@ public:
 
     virtual bool CCW() const { return 0; }
 
-    void setSpeed(double value) {
-        m_speed.value = value;
-        m_speed.valid = true;
+    void setFeedRate(double value) {
+        m_feed_rate.value = value;
+        m_feed_rate.valid = true;
     }
-    double speed() const { return m_speed.valid ? m_speed.value : 0; }
-    void invalidateSpeed() { m_speed.valid = false; }
-    bool hasSpeed() const { return m_speed.valid; }
+    double feedRate() const { return m_feed_rate.valid ? m_feed_rate.value : 0; }
+    void invalidateFeedRate() { m_feed_rate.valid = false; }
+    bool hasFeedRate() const { return m_feed_rate.valid; }
 
-    void setRollVel(uint value) {
-        m_roll_vel.value = value <= UINT8_MAX ? value : UINT8_MAX;
-        m_roll_vel.valid = true;
+    void setWireSpeed(uint value) {
+        m_wire_speed.value = value <= UINT8_MAX ? value : UINT8_MAX;
+        m_wire_speed.valid = true;
     }
-    uint wireSpeed() const { return m_roll_vel.valid ? m_roll_vel.value : 0; }
-    void invalidateRollVel() { m_roll_vel.valid = false; }
-    bool hasWireSpeed() const { return m_roll_vel.valid; }
+    uint wireSpeed() const { return m_wire_speed.valid ? m_wire_speed.value : 0; }
+    void invalidateWireSpeed() { m_wire_speed.valid = false; }
+    bool hasWireSpeed() const { return m_wire_speed.valid; }
 
     void setPause(uint value) {
         m_pause.value = value <= UINT16_MAX ? value : UINT16_MAX;

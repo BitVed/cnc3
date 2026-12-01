@@ -20,7 +20,7 @@ cut_t::cut_t() :
     aux_offset(0),
     tab(DEFAULT_TAB),
     overcut(0),
-    speed(cnc_param::SPEED),
+    feed_rate(cnc_param::SPEED),
     L(cnc_param::L_DEFAULT),
     H(cnc_param::H_DEFAULT),
     T(cnc_param::T_DEFAULT),
@@ -65,7 +65,7 @@ void cut_t::write(QXmlStreamWriter& xml) const {
         writeUInt(xml, "tab_seg", tab_seg);
 
         writeDouble(xml, "aux_offset", aux_offset);
-        writeDouble(xml, "speed", speed);
+        writeDouble(xml, "speed", feed_rate);
 
         writeBool(xml, "tab_multi_pass", tab_multi_pass);
         writeDouble(xml, "tab", tab);
@@ -131,7 +131,7 @@ bool cut_t::read(QXmlStreamReader &xml) {
             else if (xml.name() == "aux_offset")
                 readDouble(xml, aux_offset);
             else if (xml.name() == "speed")
-                readDouble(xml, speed);
+                readDouble(xml, feed_rate);
             else if (xml.name() == "tab_multi_pass")
                 readBool(xml, tab_multi_pass);
             else if (xml.name() == "tab")

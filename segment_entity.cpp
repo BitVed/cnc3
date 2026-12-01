@@ -7,18 +7,18 @@ ISegmentObject::ISegmentObject() {}
 ISegmentObject::~ISegmentObject() {}
 
 SegmentEntity::SegmentEntity(DXF_ENTITY_TYPE type) :
-    m_type(type), m_additional(false), m_roll_vel {false, 0}, m_pause {false, 0}, m_speed {false, 0}, m_layer(std::string()) {}
+    m_type(type), m_additional(false), m_wire_speed {false, 0}, m_pause {false, 0}, m_feed_rate {false, 0}, m_layer(std::string()) {}
 
 SegmentEntity::SegmentEntity(const SegmentEntity& other, DXF_ENTITY_TYPE type) :
-    m_type(type), m_additional(other.m_additional), m_roll_vel(other.m_roll_vel), m_pause(other.m_pause), m_speed(other.m_speed), m_layer(other.m_layer) {}
+    m_type(type), m_additional(other.m_additional), m_wire_speed(other.m_wire_speed), m_pause(other.m_pause), m_feed_rate(other.m_feed_rate), m_layer(other.m_layer) {}
 
 SegmentEntity &SegmentEntity::operator=(const SegmentEntity &other) {
     if (this != &other) {
         m_type = other.m_type;
         m_additional = other.m_additional;
-        m_roll_vel = other.m_roll_vel;
+        m_wire_speed = other.m_wire_speed;
         m_pause = other.m_pause;
-        m_speed = other.m_speed;
+        m_feed_rate = other.m_feed_rate;
         m_layer = other.m_layer;
     }
     return *this;

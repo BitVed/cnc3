@@ -431,7 +431,7 @@ void FormPassesStone::createPasses() {
     par.cutParam.pump_delay = 0;
     par.cutParam.pump_pause = false;
 
-    connect(inputSpeed, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value) { par.cutParam.speed = value; });
+    connect(inputSpeed, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value) { par.cutParam.feed_rate = value; });
 
     connect(checkSegmentPause, &QCheckBox::clicked, this, [&](bool checked) {
         par.cutParam.seg_pause = checked ? inputSegmentPause->value() : 0;
@@ -529,7 +529,7 @@ void FormPassesStone::init(bool /*uv_ena*/) {
 //    inputPumpDelay->setEnabled(!par.cut.pump_pause);
 //    checkPumpPause->setCheckState(par.cut.pump_pause ? Qt::CheckState::Checked : Qt::CheckState::Unchecked);
 
-    inputSpeed->setValue(par.cutParam.speed);
+    inputSpeed->setValue(par.cutParam.feed_rate);
 
     inputSegmentPause->setValue(par.cutParam.seg_pause ? par.cutParam.seg_pause : 30);
     inputSegmentPause->setEnabled(par.cutParam.seg_pause != 0);

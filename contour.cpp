@@ -2616,7 +2616,7 @@ void Contour::addRectSpeedProfile(AXIS axis, double width, double speed, bool fw
         B = fpoint_t(A.x, fwd ? A.y + width : A.y - width);
 
     SegmentLine line = SegmentLine(A, B);
-    line.setSpeed(speed);
+    line.setFeedRate(speed);
 
     push_back(line);
     A = B;
@@ -2647,8 +2647,8 @@ double Contour::addSlice(const snake_t& par, bool fwd, bool last, fpoint_t& A, f
         B = fpoint_t(A.x, A.y + delta);
 
     SegmentLine line = SegmentLine(A, B);
-    line.setSpeed(par.speed_avg);
-    line.setRollVel(par.roll_vel);
+    line.setFeedRate(par.speed_avg);
+    line.setWireSpeed(par.roll_vel);
     push_back(line);
 
     A = B;
@@ -2681,8 +2681,8 @@ double Contour::addSlice(const snake_t& par, bool fwd, bool last, fpoint_t& A, f
             B = fpoint_t(A.x + step, A.y);
 
         SegmentLine line = SegmentLine(A, B);
-        line.setSpeed(par.speed_idle);
-        line.setRollVel(par.roll_vel_idle);
+        line.setFeedRate(par.speed_idle);
+        line.setWireSpeed(par.roll_vel_idle);
         push_back(line);
 
         A = B;
@@ -2702,7 +2702,7 @@ void Contour::generate(const snake_t& par) {
     double vel0 = addSlice(par, fwd, false, A, B);
 
     if (front())
-        front()->setSpeed(vel0);
+        front()->setFeedRate(vel0);
 
     fwd = !fwd;
 
@@ -2722,8 +2722,8 @@ void Contour::generate(const comb_t& par) {
         if (par.axis == AXIS::AXIS_Y) {
             B = fpoint_t(A.x + par.depth, A.y);
             SegmentLine line = SegmentLine(A, B);
-            line.setSpeed(par.speed);
-            line.setRollVel(par.roll_vel);
+            line.setFeedRate(par.speed);
+            line.setWireSpeed(par.roll_vel);
 
             if (par.pause_ena && par.pause != 0)
                 line.setPause(par.pause);
@@ -2731,15 +2731,15 @@ void Contour::generate(const comb_t& par) {
             push_back(line);
 
             line = SegmentLine(B, A);
-            line.setSpeed(par.speed_idle);
-            line.setRollVel(par.roll_vel_idle);
+            line.setFeedRate(par.speed_idle);
+            line.setWireSpeed(par.roll_vel_idle);
             push_back(line);
 
             if (i != par.slots_num - 1) {
                 B = fpoint_t(A.x, A.y + par.step + wireD);
                 line = SegmentLine(A, B);
-                line.setSpeed(par.speed_idle);
-                line.setRollVel(par.roll_vel_idle);
+                line.setFeedRate(par.speed_idle);
+                line.setWireSpeed(par.roll_vel_idle);
                 push_back(line);
 
                 A = B;
@@ -2748,8 +2748,8 @@ void Contour::generate(const comb_t& par) {
         else {
             B = fpoint_t(A.x, A.y + par.depth);
             SegmentLine line = SegmentLine(A, B);
-            line.setSpeed(par.speed);
-            line.setRollVel(par.roll_vel);
+            line.setFeedRate(par.speed);
+            line.setWireSpeed(par.roll_vel);
 
             if (par.pause_ena && par.pause != 0)
                 line.setPause(par.pause);
@@ -2757,15 +2757,15 @@ void Contour::generate(const comb_t& par) {
             push_back(line);
 
             line = SegmentLine(B, A);
-            line.setSpeed(par.speed_idle);
-            line.setRollVel(par.roll_vel_idle);
+            line.setFeedRate(par.speed_idle);
+            line.setWireSpeed(par.roll_vel_idle);
             push_back(line);
 
             if (i != par.slots_num - 1) {
                 B = fpoint_t(A.x + par.step + wireD, A.y);
                 line = SegmentLine(A, B);
-                line.setSpeed(par.speed_idle);
-                line.setRollVel(par.roll_vel_idle);
+                line.setFeedRate(par.speed_idle);
+                line.setWireSpeed(par.roll_vel_idle);
                 push_back(line);
 
                 A = B;

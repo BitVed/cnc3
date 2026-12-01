@@ -479,7 +479,7 @@ void SegmentLine::offset(OFFSET_SIDE side, double h) {
 }
 
 string SegmentLine::toString() const {
-    return m_flags.valid ? "Line: " + m_A.toString() + " - " + m_B.toString() + ", Speed: " + (hasSpeed() ? std::to_string(speed()) : "null") : "Line is not valid";
+    return m_flags.valid ? "Line: " + m_A.toString() + " - " + m_B.toString() + ", Speed: " + (hasFeedRate() ? std::to_string(feedRate()) : "null") : "Line is not valid";
 }
 
 string SegmentLine::toString2() const {

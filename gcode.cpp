@@ -135,7 +135,7 @@ bool GCode::generate(const cut_t& cut, const deque<ContourPair>& contours, const
         bool cutline = false;
         bool init = true;
         bool tab = false;
-        bool isSpeed = false; // todo: if changed        
+        //bool isSpeed = false; // todo: if changed
         uint8_t G_reg = 0;
         struct {double value; bool init; } F {0, false};
         struct {uint8_t value; bool init; } M105 {0, false}; // todo: template <type,valid>
@@ -231,33 +231,23 @@ bool GCode::generate(const cut_t& cut, const deque<ContourPair>& contours, const
                 auto r = pair.reader(bot, top);
 
                 while (bot || top) {
-                    if (bot) {
-                        if (bot->type() == DXF_ENTITY_TYPE::LINE) {
-                            if (bot->hasWireSpeed()) {
-                                if (!M105.init || M105.value != bot->wireSpeed()) {
-                                    M105.value = bot->wireSpeed();
-                                    frames.push_back(GFrame::M105(M105.value));
-                                }
+                    if (bot && (bot->type() == DXF_ENTITY_TYPE::LINE || bot->type() == DXF_ENTITY_TYPE::ARC)) {
+                        // Wire speed
+                        if (bot->hasWireSpeed()) {
+                            if (!M105.init || M105.value != bot->wireSpeed()) {
+                                M105.init = true;
+                                M105.value = bot->wireSpeed();
+                                frames.push_back(GFrame::M105(M105.value));
                             }
+                        }
 
+                        // Movement
+                        if (bot->type() == DXF_ENTITY_TYPE::LINE) {
                             frames.push_back(GFrame::G1());
                             G_reg = 1;
                             append(GEntity('X', bot->point_1().x), GEntity('Y', bot->point_1().y));
-
-                            if (bot->hasSpeed()) {
-                                isSpeed = true;
-                                if (!F.init || !(bot->speed() > (F.value - 0.001) && bot->speed() < (F.value + 0.001))) {
-                                    F.init = true;
-                                    F.value = bot->speed();
-                                    append(GEntity('F', F.value));
-                                }
-                            }
-                            else if (!isSpeed) {
-                                isSpeed = true;
-                                append(GEntity('F', cut.speed));
-                            }
                         }
-                        else if (bot->type() == DXF_ENTITY_TYPE::ARC) {
+                        else {
                             if (bot->CCW()) {
                                 frames.push_back(GFrame::G3());
                                 G_reg = 3;
@@ -267,16 +257,27 @@ bool GCode::generate(const cut_t& cut, const deque<ContourPair>& contours, const
                                 G_reg = 2;
                             }
 
-                            fpoint_t A = bot->point_0();
-                            fpoint_t B = bot->point_1();
-                            fpoint_t C = bot->center();
+                            const fpoint_t A = bot->point_0();
+                            const fpoint_t B = bot->point_1();
+                            const fpoint_t C = bot->center();
 
                             append(GEntity('X', B.x), GEntity('Y', B.y), GEntity('I', C.x - A.x), GEntity('J', C.y - A.y));
+                        }
 
-                            if (!isSpeed) {
-                                isSpeed = true;
-                                append(GEntity('F', cut.speed));
+                        // Feed rate
+                        if (bot->hasFeedRate()) {
+                            const double feedRate = bot->feedRate();
+
+                            if (!F.init || std::abs(feedRate - F.value) >= 0.001) {
+                                F.init = true;
+                                F.value = feedRate;
+                                append(GEntity('F', F.value));
                             }
+                        }
+                        else if (!F.init) {
+                            F.init = true;
+                            F.value = cut.feed_rate;
+                            append(GEntity('F', F.value));
                         }
                     }
 
