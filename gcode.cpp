@@ -107,12 +107,17 @@ int GCode::parse(const string& gcode) {
     istringstream input;
     input.str(gcode);
 
+    GFrame prev;
+
     for (string line; getline(input, line); ) {
-        GFrame frame = GFrame::parse(line, err, frame);
+        GFrame frame = GFrame::parse(line, err, prev);
         if (err) break;
         i++;
 
-        if (!frame.empty()) frames.push_back(frame);
+        if (!frame.empty())
+            frames.push_back(frame);
+
+        prev = std::move(frame);
     }
 
     return err ? i : 0;
@@ -549,6 +554,7 @@ void GCode::gNormalize() {
     for (auto it = frames.begin(); it < frames.end();) {
         list<GCommand> cmdList = it->get(G, axis_ena);
 
+        // G1 X100 Y50 F2 M0
         const bool rewriteFrame = std::any_of(cmdList.begin(), cmdList.end(), [](const GCommand& cmd) {
                 if (!cmd.isG())
                     return false;
