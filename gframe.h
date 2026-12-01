@@ -62,19 +62,28 @@ union GCommandValid {
 };
 
 struct GCommand {
-    GCommandType m_type;
-    uint8_t m_G, m_G2;
-    GCommandValid m_valid;
-    double m_X, m_Y, m_I, m_J, m_U, m_V, m_I2, m_J2, m_F;
+    GCommandType m_type {GCommandType::EMPTY};
+
+    uint8_t m_G {0}, m_G2 {0};
+
+    GCommandValid m_valid {0};
+
+    double m_X {0}, m_Y {0};
+    double m_I {0}, m_J {0};
+    double m_U {0}, m_V {0};
+    double m_I2 {0}, m_J2 {0};
+    double m_F {0};
 
 public:
-    GCommand() : m_type(GCommandType::EMPTY), m_valid({0}) {}
+    GCommand() = default;
 
     void clear() {
-        m_type = GCommandType::EMPTY;
-        m_valid = {0};
+        *this = GCommand{};
     }
-    inline bool empty() const { return m_valid.data == 0; }
+
+    inline bool empty() const {
+        return m_valid.data == 0;
+    }
 
     static bool isGMValid(double G) { return G >= 0 && G <= UINT8_MAX; }
     static bool hasGCoord(int G) { return (G >= 0 && G <= 3) || G == 92; }
