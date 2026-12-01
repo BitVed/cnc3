@@ -71,12 +71,14 @@ string GEntity::writeString(char ch, double value) {
 
     string result = ss.str();
 
-    // Remove unnecessary trailing zeros
-    while (!result.empty() && result.back() == '0')
-        result.pop_back();
+    if (result.find('.') != string::npos) {
+        // Remove unnecessary trailing zeros
+        while (!result.empty() && result.back() == '0')
+            result.pop_back();
 
-    if (!result.empty() && result.back() == '.')
-        result.pop_back();
+        if (!result.empty() && result.back() == '.')
+            result.pop_back();
+    }
 
     return result;
 }
