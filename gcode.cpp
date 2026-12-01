@@ -1,5 +1,6 @@
 #include "gcode.h"
 
+#include <algorithm>
 // #include <regex>
 #include <sstream>
 #include <QDebug>
@@ -548,6 +549,14 @@ void GCode::gNormalize() {
     for (auto it = frames.begin(); it < frames.end();) {
         list<GCommand> cmdList = it->get(G, axis_ena);
 
+        const bool rewriteFrame = std::any_of(cmdList.begin(), cmdList.end(), [](const GCommand& cmd) {
+                if (!cmd.isG())
+                    return false;
+
+                const auto g = cmd.G();
+                return g <= 3 || g == 90 || g == 91 || g == 92;
+            });
+
         for (const GCommand& cmd: cmdList) {
             if (first_xyuv && cmd.isXYUV()) {
                 first_xyuv = false;
@@ -645,6 +654,18 @@ void GCode::gNormalize() {
                     }
                     break;
                 }
+            }
+            else if (rewriteFrame && cmd.isM()) {
+                GFrame mframe(GEntity('M', cmd.M()));
+
+                if (cmd.isP())
+                    mframe.push_back(GEntity('P', cmd.P()));
+
+                if (cmd.isQ())
+                    mframe.push_back(GEntity('Q', cmd.Q()));
+
+                it = frames.insert(it, mframe);
+                ++it;
             }
         }
 
