@@ -1069,8 +1069,32 @@ void FormRun::readCncContext() {
         blockSignals(true);
 
         try {
-            par.cncContext = par.cnc.readCncContext();
+            const CncContext newContext = par.cnc.readCncContext();
+
+            if (!newContext.valid()) {
+                m_runWidget->txtMsg->setText(m_info + tr("CNC communication error. Machine state unknown."));
+
+                const auto state = par.appState.state();
+
+                const bool canStop = state == AppState::STATES::ST_RUN ||
+                                     state == AppState::STATES::ST_REV ||
+                                     state == AppState::STATES::ST_SHORT_REV;
+
+                m_runWidget->btnStart->setEnabled(canStop);
+                m_runWidget->btnReverse->setEnabled(false);
+                m_runWidget->btnHold->setEnabled(false);
+
+                blockSignals(false);
+
+                if (m_cncReaderEna)
+                    m_cncPollTimer.start(POLLING_TIME);
+
+                return;
+            }
+
+            par.cncContext = newContext;
             const CncContext& ctx = par.cncContext;
+
 #ifndef STONE
             m_runWidget->txtMsg->setText(m_info + QString( ctx.toStringRunDebug().c_str() ));
 #else
