@@ -892,10 +892,21 @@ void PultWidget::controlsEnable(bool ena) {
 
 void PultWidget::rememberMoveTarget(const CncContext& ctx, int32_t nx, int32_t ny, int32_t nu, int32_t nv)
 {
-    m_moveTarget[0] = int64_t(ctx.x()) + nx > INT32_MAX ? ctx.x() : ctx.x() + nx;
-    m_moveTarget[1] = int64_t(ctx.y()) + ny > INT32_MAX ? ctx.y() : ctx.y() + ny;
-    m_moveTarget[2] = int64_t(ctx.u()) + nu > INT32_MAX ? ctx.u() : ctx.u() + nu;
-    m_moveTarget[3] = int64_t(ctx.v()) + nv > INT32_MAX ? ctx.v() : ctx.v() + nv;
+    int64_t target[4];
+    target[0] = int64_t(ctx.x()) + nx;
+    target[1] = int64_t(ctx.y()) + ny;
+    target[2] = int64_t(ctx.u()) + nu;
+    target[3] = int64_t(ctx.v()) + nv;
+
+    for (int i = 0; i < 4; i++) {
+        if (target[i] < INT32_MIN || target[i] > INT32_MAX) {
+            // delta is incorrect
+            return;
+        }
+    }
+
+    for (int i = 0; i < 4; i++)
+        m_moveTarget[i] = int32_t(target[i]);
 
     pos_reg_valid = true;
     m_remainRequested = false;
