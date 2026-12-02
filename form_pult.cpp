@@ -409,8 +409,20 @@ void FormPult::on_btnMove_clicked(bool dir) {
     }
 
     try {
-        par.cnc.writeHoldEnable( true );
-        par.cnc.directMoveOn(nx, pultWidget->scale(0), ny, pultWidget->scale(1), nu, pultWidget->scale(2), nv, pultWidget->scale(3), pultWidget->speed());
+        const CncContext ctx = par.cnc.readCncContext();
+
+        if (!ctx.valid() || !ctx.isIdle())
+            return;
+
+        if (!par.cnc.writeHoldEnable(true))
+            return;
+
+        if (par.cnc.directMoveOn(   nx, pultWidget->scale(0), ny, pultWidget->scale(1),
+                                    nu, pultWidget->scale(2), nv, pultWidget->scale(3), pultWidget->speed()))
+        {
+            if (!dir)
+                pultWidget->rememberMoveTarget(ctx, nx, ny, nu, nv);
+        }
     } catch (...) {}
 }
 #endif

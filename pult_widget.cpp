@@ -244,19 +244,23 @@ void PultWidget::createControl() {
     });
 
     connect(btnRemain, &QPushButton::clicked, this, [&]() {
+        if (!pos_reg_valid)
+            return;
+
         pos_reg_valid = false;
         m_remainRequested = false;
         btnRemain->setEnabled(false);
 
         for (size_t i = 0; i < CncParam::AXES_NUM; i++) {
-            double value = moveNum[i]->value();
+            const double remain = double(m_moveTarget[i]) - pos[i];
 
             switch (moveMode) {
             case MoveMode::MM:
-                moveNum[i]->setValue(value - (pos[i] - pos_reg[i]) / scale(i));
+                moveNum[i]->setValue(remain / scale(i));
                 break;
+
             case MoveMode::STEPS:
-                moveNum[i]->setValue(value - (pos[i] - pos_reg[i]));
+                moveNum[i]->setValue(remain);
                 break;
             }
         }
@@ -551,9 +555,7 @@ void PultWidget::createView() {
     });
 
     connect(btnStart, &QPushButton::clicked, this, [&](bool) {
-        memcpy(pos_reg, pos, sizeof(pos));
-
-        pos_reg_valid = true;
+        pos_reg_valid = false;
         m_remainRequested = false;
         btnRemain->setEnabled(false);
     });
@@ -886,4 +888,16 @@ void PultWidget::controlsEnable(bool ena) {
 
     for (QRadioButton* radio: radioAll)
         radio->setEnabled(ena);
+}
+
+void PultWidget::rememberMoveTarget(const CncContext& ctx, int32_t nx, int32_t ny, int32_t nu, int32_t nv)
+{
+    m_moveTarget[0] = int64_t(ctx.x()) + nx > INT32_MAX ? ctx.x() : ctx.x() + nx;
+    m_moveTarget[1] = int64_t(ctx.y()) + ny > INT32_MAX ? ctx.y() : ctx.y() + ny;
+    m_moveTarget[2] = int64_t(ctx.u()) + nu > INT32_MAX ? ctx.u() : ctx.u() + nu;
+    m_moveTarget[3] = int64_t(ctx.v()) + nv > INT32_MAX ? ctx.v() : ctx.v() + nv;
+
+    pos_reg_valid = true;
+    m_remainRequested = false;
+    btnRemain->setEnabled(false);
 }

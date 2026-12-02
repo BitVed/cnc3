@@ -201,6 +201,9 @@ void FormPult::on_btnMove_clicked(bool dir)
         m_stoneStartPending = true;
         m_stoneMoving = false;
 
+        if (!dir)
+            pultWidget->rememberMoveTarget(ctx, nx, ny, 0, 0);
+
         // Start execution.
         // If communication fails, the request may nevertheless
         // have reached the MCU. Do not retry automatically.

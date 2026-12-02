@@ -67,7 +67,8 @@ public:
     std::vector<QLabel*> adcValueLabels;
 
 private:
-    int pos[CncParam::AXES_NUM] = {0}, pos_reg[CncParam::AXES_NUM] = {0};
+    int32_t pos[CncParam::AXES_NUM] = {0}, m_moveTarget[CncParam::AXES_NUM] = {0};
+
     bool pos_reg_valid = false;
     bool m_remainRequested = false;
 
@@ -113,6 +114,8 @@ public:
     void setFontPointSize(int pointSize);
 
     void controlsEnable(bool ena);
+
+    void rememberMoveTarget(const CncContext& ctx, int32_t nx, int32_t ny, int32_t nu, int32_t nv);
 };
 
 #endif // PULT_PLOT_WIDGET_H
