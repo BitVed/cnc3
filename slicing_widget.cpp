@@ -252,38 +252,38 @@ void SlicingWidget::onReset() {
 }
 
 void SlicingWidget::onGenerate() {
-    const snake_t params = snake();
-
-    if (params.profile == SLICING_PROFILE::ROUND) {
-        const auto profile = my_lib::splitCircle(params.width / 2, params.sections_num, params.speed_avg);
-        double maxFeed = 0;
-
-        for (const auto& section : profile) {
-            if (section.second > maxFeed)
-                maxFeed = section.second;
-        }
-
-        if (maxFeed > cnc_param::SPEED_MAX) {
-            double maxAverage = params.speed_avg * cnc_param::SPEED_MAX / maxFeed;
-
-            // Round down according to the spin box precision
-            const double factor = std::pow(10.0, fnumSpeedAvg->decimals());
-
-            maxAverage = std::floor(maxAverage * factor) / factor;
-
-            fnumSpeedAvg->setValue(maxAverage);
-
-            QMessageBox::information(
-                this, tr("Slicing"),
-                tr("Average feed rate has been reduced from %1 to %2 mm/min to keep all cutting sections within the machine speed limit.")
-                    .arg(params.speed_avg, 0, 'f', 1)
-                    .arg(fnumSpeedAvg->value(), 0, 'f', 1));
-        }
-    }
-
     try {
         btnGen->blockSignals(true);
         btnGen->setEnabled(false);
+
+        const snake_t params = snake();
+
+        if (params.profile == SLICING_PROFILE::ROUND) {
+            const auto profile = my_lib::splitCircle(params.width / 2, params.sections_num, params.speed_avg);
+            double maxFeed = 0;
+
+            for (const auto& section : profile) {
+                if (section.second > maxFeed)
+                    maxFeed = section.second;
+            }
+
+            if (maxFeed > cnc_param::SPEED_MAX) {
+                double maxAverage = params.speed_avg * cnc_param::SPEED_MAX / maxFeed;
+
+                // Round down according to the spin box precision
+                const double factor = std::pow(10.0, fnumSpeedAvg->decimals());
+
+                maxAverage = std::floor(maxAverage * factor) / factor;
+
+                fnumSpeedAvg->setValue(maxAverage);
+
+                QMessageBox::information(
+                    this, tr("Slicing"),
+                    tr("Average feed rate has been reduced from %1 to %2 mm/min to keep all cutting sections within the machine speed limit.")
+                        .arg(params.speed_avg, 0, 'f', 1)
+                        .arg(fnumSpeedAvg->value(), 0, 'f', 1));
+            }
+        }
 
         Contour bot;
         par.saveSlices( snake() );

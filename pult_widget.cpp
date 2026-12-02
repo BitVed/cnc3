@@ -245,6 +245,7 @@ void PultWidget::createControl() {
 
     connect(btnRemain, &QPushButton::clicked, this, [&]() {
         pos_reg_valid = false;
+        m_remainRequested = false;
         btnRemain->setEnabled(false);
 
         for (size_t i = 0; i < CncParam::AXES_NUM; i++) {
@@ -545,18 +546,21 @@ void PultWidget::createView() {
     gridView->setSizeConstraint(QLayout::SetFixedSize);
 
     connect(btnCancel, &QPushButton::clicked, this, [&]() {
-        btnRemain->setEnabled(pos_reg_valid);
+        m_remainRequested = pos_reg_valid;
+        btnRemain->setEnabled(false);
     });
 
     connect(btnStart, &QPushButton::clicked, this, [&](bool) {
         memcpy(pos_reg, pos, sizeof(pos));
 
         pos_reg_valid = true;
+        m_remainRequested = false;
         btnRemain->setEnabled(false);
     });
 
     connect(btnReverse, &QPushButton::clicked, this, [&](bool) {
         pos_reg_valid = false;
+        m_remainRequested = false;
         btnRemain->setEnabled(false);
     });
 }
@@ -871,6 +875,8 @@ void PultWidget::controlsEnable(bool ena) {
     btnSet->setEnabled(ena);
     btnClear->setEnabled(ena);
     btnScaleReset->setEnabled(ena);
+
+    btnRemain->setEnabled(ena && pos_reg_valid && m_remainRequested);
 
     btnCancel->setEnabled(!ena);
 //    btnHold->setEnabled(ena);

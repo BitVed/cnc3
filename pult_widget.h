@@ -69,6 +69,8 @@ public:
 private:
     int pos[CncParam::AXES_NUM] = {0}, pos_reg[CncParam::AXES_NUM] = {0};
     bool pos_reg_valid = false;
+    bool m_remainRequested = false;
+
     std::vector<QLabel*> posLabels, posLabelsSmall, ctrlLabels;
     QGridLayout *gridView = nullptr, *gridMain = nullptr, *gridControl = nullptr, *gridControl2 = nullptr;
 
