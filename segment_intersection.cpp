@@ -117,8 +117,8 @@ bool SegmentIntersection::intersect(const SegmentArc& A, const SegmentArc& B, do
         pt[0].x = A.center().x + (a * _dx + h * _dy) / d;
         pt[1].x = A.center().x + (a * _dx - h * _dy) / d;
 
-        pt[0].y = A.center().y + (a * _dy + h * _dx) / d;
-        pt[1].y = A.center().y + (a * _dy - h * _dx) / d;
+        pt[0].y = A.center().y + (a * _dy - h * _dx) / d;
+        pt[1].y = A.center().y + (a * _dy + h * _dx) / d;
 
         angleA[0] = atangent(A.center(), pt[0], R1);
         angleA[1] = atangent(A.center(), pt[1], R1);
