@@ -107,6 +107,10 @@ bool SegmentIntersection::intersect(const SegmentArc& A, const SegmentArc& B, do
 
         double d = sqrt(d__2);
 
+        // Coincident centers: no unique intersection points.
+        if (d == 0.0)
+            return false;
+
         double R1__2 = R1*R1;
 
         double a = (R1__2 - R2*R2 + d__2) / (2 * d);
