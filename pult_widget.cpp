@@ -222,7 +222,10 @@ void PultWidget::createControl() {
 
                 double value = controlNums[i]->value();
                 controlNums[i]->setValue(0);
-                controlNums[i]->setRange(-999999, 999999);
+
+                const double maxSteps = std::round(999.999 * scale(i));
+                controlNums[i]->setRange(-maxSteps, maxSteps);
+
                 controlNums[i]->setSingleStep(1);
                 controlNums[i]->setDecimals(0);
                 controlNums[i]->setValue(value * scale(i));
@@ -281,6 +284,22 @@ void PultWidget::createControl() {
         for (auto c : controlNums)
             c->setValue(0);
     });
+
+    for (size_t i = 0; i < scaleNums.size(); i++) {
+        scaleNums[i]->setRange(CncParam::SCALE_MIN, CncParam::SCALE_MAX);
+        scaleNums[i]->setSingleStep(1);
+        scaleNums[i]->setDecimals(0);
+        scaleNums[i]->setValue(CncParam::scale(i));
+
+        connect(scaleNums[i], QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this, i](double value) {
+                    if (moveMode == MoveMode::STEPS) {
+                        const double maxSteps = std::round(999.999 * value);
+
+                        moveNum[i]->setRange(-maxSteps, maxSteps);
+                        setNum[i]->setRange(-maxSteps, maxSteps);
+                    }
+                });
+    }
 
     // Scale
     for (size_t i = 0; i < scaleNums.size(); i++) {
