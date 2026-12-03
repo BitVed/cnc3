@@ -538,7 +538,7 @@ bool Contour::parse() {
 
                 if (pair.code == 0 && block) {
                     if (circle.check())
-                        block->append(circle);
+                        block->append(SegmentArc(circle));
 
                     circle.clear();
                     state = next_block_entity(state, pair, block);
@@ -610,7 +610,7 @@ bool Contour::parse() {
 
                 if (pair.code == 0) {
                     if (circle.check())
-                        push_back(circle);
+                        push_back(SegmentArc(circle));
 
                     circle.clear();
                     state = next_entity(state, pair);
