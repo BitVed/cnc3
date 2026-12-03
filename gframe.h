@@ -24,10 +24,10 @@ public:
     inline double code() const { return m_code; }
     inline uint8_t codeUInt8() const { return m_code < 0 ? 0 : m_code > UINT8_MAX ? UINT8_MAX : static_cast<uint8_t>(m_code); }
 
-    std::string toString() const;
+    std::string toString(int decimals = 3) const;
 
     static std::string writeString(char ch, uint8_t value);
-    static std::string writeString(char ch, double value);
+    static std::string writeString(char ch, double value, int decimals = 3);
 //    static std::string writeString(std::string s, uint8_t value);
 //    static std::string writeString(std::string s, double value);
 };
@@ -515,7 +515,7 @@ public:
 
     void clear();
     bool empty() const;
-    std::string toString() const;
+    std::string toString(int decimals = 3) const;
 
     const GFrame& removeComment();
 //    GFrame noComment() const;

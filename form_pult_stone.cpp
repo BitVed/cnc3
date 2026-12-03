@@ -146,8 +146,8 @@ void FormPult::on_btnMove_clicked(bool dir)
 
         const std::list<std::string> frames {
             GFrame::delimiter().toString(),
-            GFrame::G92(x0, y0).toString(),
-            move.toString(),
+            GFrame::G92(x0, y0).toString(6),
+            move.toString(6),
             GFrame::delimiter().toString()
         };
 

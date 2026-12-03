@@ -32,18 +32,18 @@ GEntity::GEntity(char type, double value) : m_code(value) {
     }
 }
 
-string GEntity::toString() const {
+string GEntity::toString(int decimals) const {
     switch (m_type) {
     case GEntityType::NONE: return "";
     case GEntityType::G: return writeString('G', static_cast<uint8_t>(m_code));
     case GEntityType::M: return writeString('M', static_cast<uint8_t>(m_code));
-    case GEntityType::X: return writeString('X', m_code);
-    case GEntityType::Y: return writeString('Y', m_code);
-    case GEntityType::U: return writeString('U', m_code);
-    case GEntityType::V: return writeString('V', m_code);
-    case GEntityType::I: return writeString('I', m_code);
-    case GEntityType::J: return writeString('J', m_code);
-    case GEntityType::R: return writeString('R', m_code);
+    case GEntityType::X: return writeString('X', m_code, decimals);
+    case GEntityType::Y: return writeString('Y', m_code, decimals);
+    case GEntityType::U: return writeString('U', m_code, decimals);
+    case GEntityType::V: return writeString('V', m_code, decimals);
+    case GEntityType::I: return writeString('I', m_code, decimals);
+    case GEntityType::J: return writeString('J', m_code, decimals);
+    case GEntityType::R: return writeString('R', m_code, decimals);
     case GEntityType::F: return writeString('F', m_code);
     case GEntityType::P: return writeString('P', m_code);
     case GEntityType::Q: return writeString('Q', m_code);
@@ -56,8 +56,9 @@ string GEntity::writeString(char ch, uint8_t value) {
     return ch + to_string(value);
 }
 
-string GEntity::writeString(char ch, double value) {
-    constexpr double prec = 0.001;
+string GEntity::writeString(char ch, double value, int decimals) {
+    decimals = std::clamp(decimals, 0, 6);
+    const double prec = std::pow(10.0, -decimals);
 
     value = std::round(value / prec) * prec;
 
@@ -67,7 +68,7 @@ string GEntity::writeString(char ch, double value) {
 
     stringstream ss;
     ss.imbue(std::locale::classic());
-    ss << ch << std::fixed << std::setprecision(3) << value;
+    ss << ch << std::fixed << std::setprecision(decimals) << value;
 
     string result = ss.str();
 
@@ -118,7 +119,7 @@ void write_string(QString& s, QChar ch, double value) {
     s += QString::asprintf("%c%g", ch.toLatin1(), value);
 }
 
-string GFrame::toString() const {
+string GFrame::toString(int decimals) const {
     switch (m_pragma) {
     case PragmaType::DELIMITER:
         return "%";
@@ -133,7 +134,7 @@ string GFrame::toString() const {
     string s;
     for (const GEntity& cmd: m_entities) {
         if (!s.empty()) s += " ";
-        s += cmd.toString();
+        s += cmd.toString(decimals);
     }
 
     if (!m_comment.empty()) {
