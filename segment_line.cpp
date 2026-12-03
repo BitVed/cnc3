@@ -72,6 +72,27 @@ bool SegmentLine::operator!=(const SegmentEntity& other) const {
 }
 
 // same line but different segments
+// bool SegmentLine::same(const SegmentEntity& other) const {
+//     if (m_type != other.type())
+//         return false;
+
+//     fpoint_t pt0(other.point_0());
+//     fpoint_t pt1(other.point_1());
+
+//     if (vertical() && vertical(pt0, pt1)) {
+//         pt0.y = m_A.y;
+//         return pt0 == m_A; // x same
+//     }
+//     else if (horizontal() && horizontal(pt0, pt1)) {
+//         pt0.x = m_A.x;
+//         return pt0 == m_A; // y same
+//     }
+
+//     pt0.y = y(pt0.x);
+//     pt1.y = y(pt1.x);
+//     return pt0 == other.point_0() && pt1 == other.point_1();
+// }
+
 bool SegmentLine::same(const SegmentEntity& other) const {
     if (m_type != other.type())
         return false;
@@ -79,17 +100,24 @@ bool SegmentLine::same(const SegmentEntity& other) const {
     fpoint_t pt0(other.point_0());
     fpoint_t pt1(other.point_1());
 
-    if (vertical() && vertical(pt0, pt1)) {
+    if (vertical()) {
+        if (!vertical(pt0, pt1))
+            return false;
+
         pt0.y = m_A.y;
-        return pt0 == m_A; // x same
+        return pt0 == m_A;
     }
-    else if (horizontal() && horizontal(pt0, pt1)) {
+    else if (horizontal()) {
+        if (!horizontal(pt0, pt1))
+            return false;
+
         pt0.x = m_A.x;
-        return pt0 == m_A; // y same
+        return pt0 == m_A;
     }
 
     pt0.y = y(pt0.x);
     pt1.y = y(pt1.x);
+
     return pt0 == other.point_0() && pt1 == other.point_1();
 }
 
