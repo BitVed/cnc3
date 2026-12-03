@@ -208,20 +208,27 @@ ContourRange SegmentLine::range() const {
 
 DIRECTION SegmentLine::dir() const { return SegmentEntity::dir(m_A, m_B); } // todo
 
+// bool SegmentLine::otherDir180(const SegmentLine& other) const {
+//     double dxThis = dx();
+//     double dxOther = other.dx();
+//     bool signX = dxThis < 0;
+//     bool signOtherX = dxOther < 0;
+//     bool signXChanged = dxThis > fpoint_t::CMP_PRECISION && dxOther > fpoint_t::CMP_PRECISION && signX != signOtherX;
+
+//     double dyThis = dy();
+//     double dyOther = other.dy();
+//     bool signY = dyThis < 0;
+//     bool signOtherY = dyOther < 0;
+//     bool signYChanged = dyThis > fpoint_t::CMP_PRECISION && dyOther > fpoint_t::CMP_PRECISION && signY != signOtherY;
+
+//     return (signXChanged && signYChanged) || isPoint() || other.isPoint();
+// }
+
 bool SegmentLine::otherDir180(const SegmentLine& other) const {
-    double dxThis = dx();
-    double dxOther = other.dx();
-    bool signX = dxThis < 0;
-    bool signOtherX = dxOther < 0;
-    bool signXChanged = dxThis > fpoint_t::CMP_PRECISION && dxOther > fpoint_t::CMP_PRECISION && signX != signOtherX;
+    if (isPoint() || other.isPoint())
+        return true;
 
-    double dyThis = dy();
-    double dyOther = other.dy();
-    bool signY = dyThis < 0;
-    bool signOtherY = dyOther < 0;
-    bool signYChanged = dyThis > fpoint_t::CMP_PRECISION && dyOther > fpoint_t::CMP_PRECISION && signY != signOtherY;
-
-    return (signXChanged && signYChanged) || isPoint() || other.isPoint();
+    return dx() * other.dx() + dy() * other.dy() < 0.0;
 }
 
 double SegmentLine::length() const {
