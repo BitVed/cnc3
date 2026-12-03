@@ -1814,9 +1814,12 @@ bool Contour::intersect(bool loop, OFFSET_SIDE side, double offset) {
 
                     if (SegmentIntersection::intersect(LA, AB, pt, angle)) {
                         if (pt[0] == pt[1]) {
+                            // LA.setPoint1(pt[0]);
+                            // AB.setStartAngle(angle[0]);
+                            // AB.setEndAngle(angle[0]);
+
                             LA.setPoint1(pt[0]);
                             AB.setStartAngle(angle[0]);
-                            AB.setEndAngle(angle[0]);
                         }
                         else {
                             if (SegmentEntity::almost_same_dir(LA.point_0(), LA.point_1(), pt[0])) {
@@ -1888,7 +1891,10 @@ bool Contour::intersect(bool loop, OFFSET_SIDE side, double offset) {
 
                     if (SegmentIntersection::intersect(LB, AA, pt, angle)) {
                         if (pt[0] == pt[1]) {
-                            AA.setStartAngle(angle[0]);
+                            // AA.setStartAngle(angle[0]);
+                            // AA.setEndAngle(angle[0]);
+                            // LB.setPoint0(pt[0]);
+
                             AA.setEndAngle(angle[0]);
                             LB.setPoint0(pt[0]);
                         }
