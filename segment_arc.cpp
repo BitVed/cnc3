@@ -335,6 +335,7 @@ SegmentEntity* SegmentArc::trim_front(double head, bool rem) {
 
         if (rem) res = new SegmentArc(m_C, m_R, m_alpha, gamma, m_flags.ccw);
         m_alpha = gamma;
+        m_flags.circle = 0;
     }
     return res;
 }
@@ -350,6 +351,7 @@ SegmentEntity *SegmentArc::trim_front_rev(double tail, bool rem) {
 
         if (rem) res = new SegmentArc(m_C, m_R, m_alpha, gamma, m_flags.ccw);
         m_alpha = gamma;
+        m_flags.circle = 0;
     }
     return res;
 }
@@ -365,6 +367,7 @@ SegmentEntity *SegmentArc::trim_back(double tail, bool rem) {
 
         if (rem) res = new SegmentArc(m_C, m_R, gamma, m_beta, m_flags.ccw);
         m_beta = gamma;
+        m_flags.circle = 0;
     }
     return res;
 }
@@ -380,6 +383,7 @@ SegmentEntity* SegmentArc::trim_back_rev(double head, bool rem) {
 
         if (rem) res = new SegmentArc(m_C, m_R, gamma, m_beta, m_flags.ccw);
         m_beta = gamma;
+        m_flags.circle = 0;
     }
     return res;
 }
@@ -588,7 +592,7 @@ double SegmentArc::deltaAngle() const {
         return 0;
 
     if (m_flags.circle)
-        return 2 * M_PI;
+        return m_flags.ccw ? 2 * M_PI : -2 * M_PI;
 
     double a = m_alpha;
 
