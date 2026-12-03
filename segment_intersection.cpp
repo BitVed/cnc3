@@ -115,7 +115,8 @@ bool SegmentIntersection::intersect(const SegmentArc& A, const SegmentArc& B, do
 
         double a = (R1__2 - R2*R2 + d__2) / (2 * d);
 
-        double h = sqrt(R1__2 - a*a);
+        const double h2 = R1__2 - a*a;
+        double h = h2 > 0.0 ? sqrt(h2) : 0.0;
 
         fpoint_t pt[2];
         pt[0].x = A.center().x + (a * _dx + h * _dy) / d;
