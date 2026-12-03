@@ -247,14 +247,29 @@ void SlotsWidget::onGenerate() {
         std::deque<ContourPair> ar;
         ar.push_back(*pair);
 
-        if (par.gcode.generate(par.cutParam, ar, CncParam()) ) {
+        // if (par.gcode.generate(par.cutParam, ar, CncParam()) ) {
+        //     par.gcodeText = par.gcode.toText().c_str();
+        //     par.gcodeSettings = par.gcode.getSettings();
+
+        //     if (!par.gcode.empty()) {
+        //         par.cutParam = cut_t();
+        //         par.cutParam.offsets[0].offset = 0;
+        //         par.cutParam.offset_ena = false;
+
+        //         emit clicked();
+        //     }
+        // }
+
+        cut_t cut;
+        cut.offsets[0].offset = 0;
+        cut.offset_ena = false;
+
+        if (par.gcode.generate(cut, ar, CncParam())) {
             par.gcodeText = par.gcode.toText().c_str();
             par.gcodeSettings = par.gcode.getSettings();
 
             if (!par.gcode.empty()) {
-                par.cutParam = cut_t();
-                par.cutParam.offsets[0].offset = 0;
-                par.cutParam.offset_ena = false;
+                par.cutParam = cut;
 
                 emit clicked();
             }

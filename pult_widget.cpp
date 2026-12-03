@@ -285,6 +285,7 @@ void PultWidget::createControl() {
             c->setValue(0);
     });
 
+    // Scale
     for (size_t i = 0; i < scaleNums.size(); i++) {
         scaleNums[i]->setRange(CncParam::SCALE_MIN, CncParam::SCALE_MAX);
         scaleNums[i]->setSingleStep(1);
@@ -299,14 +300,6 @@ void PultWidget::createControl() {
                         setNum[i]->setRange(-maxSteps, maxSteps);
                     }
                 });
-    }
-
-    // Scale
-    for (size_t i = 0; i < scaleNums.size(); i++) {
-        scaleNums[i]->setRange(CncParam::SCALE_MIN, CncParam::SCALE_MAX);
-        scaleNums[i]->setSingleStep(1);
-        scaleNums[i]->setDecimals(0);
-        scaleNums[i]->setValue(CncParam::scale(i));
     }
 
     for (size_t i = 0; i < encoderScaleNums.size(); i++) {
