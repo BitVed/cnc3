@@ -223,21 +223,24 @@ void SegmentArc::set(const fpoint_t& A, const fpoint_t& B, double R_in, bool ccw
     m_C.x = D.x + dx;
     m_C.y = D.y + dy;
 
-    double gamma = asin(AB_2 / m_R); // [0, 90]
+    // double gamma = asin(AB_2 / m_R); // [0, 90]
 
-    double h = M_PI_2 + a;
+    // double h = M_PI_2 + a;
 
-    if (ccw) {
-        m_alpha = h - gamma;
-        m_beta = h + gamma;
-    }
-    else {
-        m_alpha = h + gamma;
-        m_beta = h - gamma;
-    }
+    // if (ccw) {
+    //     m_alpha = h - gamma;
+    //     m_beta = h + gamma;
+    // }
+    // else {
+    //     m_alpha = h + gamma;
+    //     m_beta = h - gamma;
+    // }
 
-    m_alpha = range360(m_alpha);
-    m_beta = range360(m_beta);
+    // m_alpha = range360(m_alpha);
+    // m_beta = range360(m_beta);
+
+    m_alpha = range360(std::atan2(A.y - m_C.y, A.x - m_C.x));
+    m_beta = range360(std::atan2(B.y - m_C.y, B.x - m_C.x));
 
     m_flags.circle = A == B; // circle
 }
