@@ -438,21 +438,29 @@ bool Contour::parse() {
     SegmentInsertBlock insert;
 
     clear();
-    open();
+    close();
+
+    if (!open()) {
+        delete block;
+        m_last_error = "Cannot open DXF file";
+        return false;
+    }
 
     if (m_fp) {
          while (!feof(m_fp)) {
             DxfCodeValue pair = getCodeValue();
 
             if (pair.code == INT16_MIN) { // error
-                if (feof(m_fp))
+                if (feof(m_fp) && !ferror(m_fp))
                     break;
-                else {
-                    if (block)
-                        delete block;
 
-                    return false;
-                }
+                if (block)
+                    delete block;
+
+                close();
+
+                m_last_error = "Invalid DXF group code or file read error";
+                return false;
             }
 
             switch (state) {
@@ -665,6 +673,8 @@ bool Contour::parse() {
 
     if (block)
         delete block;
+
+    close();
 
     insertBlocks();
 

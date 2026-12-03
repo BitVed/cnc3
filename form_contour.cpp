@@ -738,7 +738,7 @@ void FormContour::on_btnLoadDxf_clicked() {
                 clearUndo();
             }
             else {
-                txtMsg->setText(tr("Bottom layer DXF parsing error") + ": " + QString(bot.lastError().c_str()));
+                txtMsg->setText(tr("DXF parsing error") + ": " + QString(dxf.lastError().c_str()));
                 plot(bot);
             }
 
