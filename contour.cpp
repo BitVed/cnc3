@@ -2,6 +2,8 @@
 #include <QDebug>
 #include <cstdint>
 #include <cstring>
+#include <cmath>
+#include <stdexcept>
 
 #include "string_parser.h"
 
@@ -12,11 +14,21 @@ bool DxfCodeValue::equal(int16_t code, const string& value) const {
     return this->code == code && this->value.compare(value) == 0;
 }
 
+// double DxfCodeValue::getDouble() const {
+//     StringParser sp(value);
+//     double data;
+//     bool OK = sp.getDouble(data);
+//     return OK ? data : 0.0;
+// }
+
 double DxfCodeValue::getDouble() const {
-    StringParser sp(value);
-    double data;
-    bool OK = sp.getDouble(data);
-    return OK ? data : 0.0;
+    bool OK = false;
+    const double data = QString::fromStdString(value).toDouble(&OK);
+
+    if (!OK || !std::isfinite(data)) {
+        throw std::invalid_argument("Invalid DXF numeric value: group " + std::to_string(code) + ", value \"" + value + "\"");
+    }
+    return data;
 }
 
 Contour::Contour() : m_fp(nullptr), m_ch_reg(0), m_color(Qt::GlobalColor::blue) {}
@@ -463,211 +475,220 @@ bool Contour::parse() {
                 return false;
             }
 
-            switch (state) {
-            case STATES::SKIP:
-                if (pair.equal(0, "SECTION"))
-                    state = STATES::SECTION;
-                break;
-
-            case STATES::SECTION:
-                if (pair.equal(2, "BLOCKS"))
-                    state = STATES::BLOCKS;
-                else if (pair.equal(2, "ENTITIES"))
-                    state = STATES::ENTITIES;
-                else
-                    state = STATES::SKIP;
-                break;
-
-            case STATES::BLOCKS:
-                if (pair.equal(0, "ENDSEC"))
-                    state = STATES::SKIP;
-                else if (pair.equal(0, "BLOCK"))
-                    state = STATES::BLOCK;
-                break;
-
-            case STATES::BLOCK:
-                switch (pair.code) {
-                case 2: case 3:
-                    if (block) block->setName(pair.value);
+            try {
+                switch (state) {
+                case STATES::SKIP:
+                    if (pair.equal(0, "SECTION"))
+                        state = STATES::SECTION;
                     break;
-                case 10:
-                    if (block) block->setX(pair.getDouble());
-                    break;
-                case 20:
-                    if (block) block->setY(pair.getDouble());
-                    break;
-                case 0:
-                    state = next_block_entity(state, pair, block);
-                    break;
-                }
-                break;
 
-            case STATES::BLOCK_LINE:
-                init_entity(line, pair);
+                case STATES::SECTION:
+                    if (pair.equal(2, "BLOCKS"))
+                        state = STATES::BLOCKS;
+                    else if (pair.equal(2, "ENTITIES"))
+                        state = STATES::ENTITIES;
+                    else
+                        state = STATES::SKIP;
+                    break;
 
-                if (pair.code == 0 && block) {
-                    if (line.check())
+                case STATES::BLOCKS:
+                    if (pair.equal(0, "ENDSEC"))
+                        state = STATES::SKIP;
+                    else if (pair.equal(0, "BLOCK"))
+                        state = STATES::BLOCK;
+                    break;
+
+                case STATES::BLOCK:
+                    switch (pair.code) {
+                    case 2: case 3:
+                        if (block) block->setName(pair.value);
+                        break;
+                    case 10:
+                        if (block) block->setX(pair.getDouble());
+                        break;
+                    case 20:
+                        if (block) block->setY(pair.getDouble());
+                        break;
+                    case 0:
+                        state = next_block_entity(state, pair, block);
+                        break;
+                    }
+                    break;
+
+                case STATES::BLOCK_LINE:
+                    init_entity(line, pair);
+
+                    if (pair.code == 0 && block) {
+                        if (line.check())
+                            block->append(line);
+
+                        line.clear();
+                        state = next_block_entity(state, pair, block);
+                    }
+                    break;
+
+                case STATES::BLOCK_LWPOLYLINE:
+                    init_polyline(point, line, pair);
+
+                    if (line.check() && block) {
                         block->append(line);
-
-                    line.clear();
-                    state = next_block_entity(state, pair, block);
-                }
-                break;
-
-            case STATES::BLOCK_LWPOLYLINE:
-                init_polyline(point, line, pair);
-
-                if (line.check() && block) {
-                    block->append(line);
-                    line.clearWithoutLayer();
-                }
-
-                if (pair.code == 0) {
-                    point.clear();
-                    line.clear();
-                    state = next_block_entity(state, pair, block);
-                }
-                break;
-
-            case STATES::BLOCK_ARC:
-                init_entity(arc, pair);
-
-                if (pair.code == 0 && block) {
-                    if (arc.check())
-                        block->append(arc);
-
-                    arc.clear();
-                    state = next_block_entity(state, pair, block);
-                }
-                break;
-
-            case STATES::BLOCK_CIRCLE:
-                init_entity(circle, pair);
-
-                if (pair.code == 0 && block) {
-                    if (circle.check())
-                        block->append(SegmentArc(circle));
-
-                    circle.clear();
-                    state = next_block_entity(state, pair, block);
-                }
-                break;
-
-            case STATES::BLOCK_POINT:
-                init_entity(point, pair);
-
-                if (pair.code == 0 && block) {
-                    if (point.check())
-                        block->append(point);
-
-                    point.clear();
-                    state = next_block_entity(state, pair, block);
-                }
-                break;
-
-            case STATES::BLOCK_ENTITY:
-                if (block)
-                    state = next_block_entity(state, pair, block);
-                break;
-
-            case STATES::ENTITIES:
-                state = next_entity(state, pair);
-                break;
-
-            case STATES::LINE:
-                init_entity(line, pair);
-
-                if (pair.code == 0) {
-                    if (line.check())
-                        push_back(line);
-
-                    line.clear();
-                    state = next_entity(state, pair);
-                }
-                break;
-
-            case STATES::LWPOLYLINE:
-                init_polyline(point, line, pair);
-
-                if (line.check()) {
-                    push_back(line);
-                    line.clearWithoutLayer();
-                }
-
-                if (pair.code == 0) {
-                    point.clear();
-                    line.clear();
-                    state = next_entity(state, pair);
-                }
-                break;
-
-            case STATES::ARC:
-                init_entity(arc, pair);
-
-                if (pair.code == 0) {
-                    if (arc.check())
-                        push_back(arc);
-
-                    arc.clear();
-                    state = next_entity(state, pair);
-                }
-                break;
-
-            case STATES::CIRCLE:
-                init_entity(circle, pair);
-
-                if (pair.code == 0) {
-                    if (circle.check())
-                        push_back(SegmentArc(circle));
-
-                    circle.clear();
-                    state = next_entity(state, pair);
-                }
-                break;
-
-            case STATES::POINT:
-                init_entity(point, pair);
-
-                if (pair.code == 0) {
-                    if (point.check())
-                        push_back(point);
-
-                    point.clear();
-                    state = next_entity(state, pair);
-                }
-                break;
-
-            case STATES::INSERT:
-                switch (pair.code) {
-                case 2:
-                    insert.setBlockName(pair.value);
-                    break;
-                case 10:
-                    insert.setX(pair.getDouble());
-                    break;
-                case 20:
-                    insert.setY(pair.getDouble());
-                    break;
-                case 0:
-                    if (insert.check()) {
-                        addInsert(insert);
-                        insert.clear();
+                        line.clearWithoutLayer();
                     }
 
-                    state = next_entity(state, pair);
-
+                    if (pair.code == 0) {
+                        point.clear();
+                        line.clear();
+                        state = next_block_entity(state, pair, block);
+                    }
                     break;
+
+                case STATES::BLOCK_ARC:
+                    init_entity(arc, pair);
+
+                    if (pair.code == 0 && block) {
+                        if (arc.check())
+                            block->append(arc);
+
+                        arc.clear();
+                        state = next_block_entity(state, pair, block);
+                    }
+                    break;
+
+                case STATES::BLOCK_CIRCLE:
+                    init_entity(circle, pair);
+
+                    if (pair.code == 0 && block) {
+                        if (circle.check())
+                            block->append(SegmentArc(circle));
+
+                        circle.clear();
+                        state = next_block_entity(state, pair, block);
+                    }
+                    break;
+
+                case STATES::BLOCK_POINT:
+                    init_entity(point, pair);
+
+                    if (pair.code == 0 && block) {
+                        if (point.check())
+                            block->append(point);
+
+                        point.clear();
+                        state = next_block_entity(state, pair, block);
+                    }
+                    break;
+
+                case STATES::BLOCK_ENTITY:
+                    if (block)
+                        state = next_block_entity(state, pair, block);
+                    break;
+
+                case STATES::ENTITIES:
+                    state = next_entity(state, pair);
+                    break;
+
+                case STATES::LINE:
+                    init_entity(line, pair);
+
+                    if (pair.code == 0) {
+                        if (line.check())
+                            push_back(line);
+
+                        line.clear();
+                        state = next_entity(state, pair);
+                    }
+                    break;
+
+                case STATES::LWPOLYLINE:
+                    init_polyline(point, line, pair);
+
+                    if (line.check()) {
+                        push_back(line);
+                        line.clearWithoutLayer();
+                    }
+
+                    if (pair.code == 0) {
+                        point.clear();
+                        line.clear();
+                        state = next_entity(state, pair);
+                    }
+                    break;
+
+                case STATES::ARC:
+                    init_entity(arc, pair);
+
+                    if (pair.code == 0) {
+                        if (arc.check())
+                            push_back(arc);
+
+                        arc.clear();
+                        state = next_entity(state, pair);
+                    }
+                    break;
+
+                case STATES::CIRCLE:
+                    init_entity(circle, pair);
+
+                    if (pair.code == 0) {
+                        if (circle.check())
+                            push_back(SegmentArc(circle));
+
+                        circle.clear();
+                        state = next_entity(state, pair);
+                    }
+                    break;
+
+                case STATES::POINT:
+                    init_entity(point, pair);
+
+                    if (pair.code == 0) {
+                        if (point.check())
+                            push_back(point);
+
+                        point.clear();
+                        state = next_entity(state, pair);
+                    }
+                    break;
+
+                case STATES::INSERT:
+                    switch (pair.code) {
+                    case 2:
+                        insert.setBlockName(pair.value);
+                        break;
+                    case 10:
+                        insert.setX(pair.getDouble());
+                        break;
+                    case 20:
+                        insert.setY(pair.getDouble());
+                        break;
+                    case 0:
+                        if (insert.check()) {
+                            addInsert(insert);
+                            insert.clear();
+                        }
+
+                        state = next_entity(state, pair);
+
+                        break;
+                    }
+                    break;
+
+                case STATES::ENTITY:
+                    state = next_entity(state, pair);
+                    break;
+
+    //            default:
+    //                return false;
                 }
-                break;
-
-            case STATES::ENTITY:
-                state = next_entity(state, pair);
-                break;
-
-//            default:
-//                return false;
             }
+             catch (const std::invalid_argument& e) {
+                 delete block;
+                 close();
+                 clear();
 
+                 m_last_error = e.what();
+                 return false;
+             }
          }
     }
 
