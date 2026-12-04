@@ -522,12 +522,21 @@ void GCode::addArc(Contour& cnt, const GCommand& cmd, bool inc_ena, const fpoint
         cnt.push_back(new SegmentPoint(X, Y));
 }
 
-void f(bool inc_ena, bool valid, double cmd_X, double& X) {
+// void f(bool inc_ena, bool valid, double cmd_X, double& X) {
+//     if (valid) {
+//         if (inc_ena)
+//             X += cmd_X;
+//         else
+//             X = cmd_X;
+//     }
+// }
+
+static void updateCoord(bool inc_ena, bool valid, double value, double offset, double& coord) {
     if (valid) {
         if (inc_ena)
-            X += cmd_X;
+            coord += value;
         else
-            X = cmd_X;
+            coord = value + offset;
     }
 }
 
@@ -557,6 +566,11 @@ void GCode::gNormalize() {
     int G = -1;
     UV_ENA axis_ena = UV_ENA::UNKNOWN;
     double X = 0, Y = 0, U = 0, V = 0, I = 0, J = 0, R = 0, I2 = 0, J2 = 0, R2 = 0;
+
+    bool position_initialized = false;
+
+    double offsetX = 0, offsetY = 0;
+    double offsetU = 0, offsetV = 0;
 
     for (auto it = frames.begin(); it < frames.end();) {
         list<GCommand> cmdList = it->get(G, axis_ena);
@@ -590,26 +604,50 @@ void GCode::gNormalize() {
                     erase = true;
                     break;
 
+                // case 92:
+                //     erase = true;
+
+                //     if (cmd.isX()) X = cmd.X();
+                //     if (cmd.isY()) Y = cmd.Y();
+                //     if (cmd.isU()) U = cmd.U();
+                //     if (cmd.isV()) V = cmd.V();
+
+                //     it = uv_ena ? frames.insert(it, GFrame::G92(X, Y, U, V)) : frames.insert(it, GFrame::G92(X, Y));
+                //     ++it;
+
+                //     break;
+
                 case 92:
                     erase = true;
 
-                    if (cmd.isX()) X = cmd.X();
-                    if (cmd.isY()) Y = cmd.Y();
-                    if (cmd.isU()) U = cmd.U();
-                    if (cmd.isV()) V = cmd.V();
+                    if (!position_initialized) {
+                        position_initialized = true;
 
-                    it = uv_ena ? frames.insert(it, GFrame::G92(X, Y, U, V)) : frames.insert(it, GFrame::G92(X, Y));
-                    ++it;
+                        if (cmd.isX()) X = cmd.X();
+                        if (cmd.isY()) Y = cmd.Y();
+                        if (cmd.isU()) U = cmd.U();
+                        if (cmd.isV()) V = cmd.V();
+
+                        it = uv_ena ? frames.insert(it, GFrame::G92(X, Y, U, V)) : frames.insert(it, GFrame::G92(X, Y));
+                        ++it;
+                    }
+                    else {
+                        if (cmd.isX()) offsetX = X - cmd.X();
+                        if (cmd.isY()) offsetY = Y - cmd.Y();
+                        if (cmd.isU()) offsetU = U - cmd.U();
+                        if (cmd.isV()) offsetV = V - cmd.V();
+                    }
 
                     break;
 
                 case 0: case 1: case 2: case 3:
                     erase = true;
+                    position_initialized = true;
 
-                    f(inc_ena, cmd.isX(), cmd.X(), X);
-                    f(inc_ena, cmd.isY(), cmd.Y(), Y);
-                    f(inc_ena, cmd.isU(), cmd.U(), U);
-                    f(inc_ena, cmd.isV(), cmd.V(), V);
+                    updateCoord(inc_ena, cmd.isX(), cmd.X(), offsetX, X);
+                    updateCoord(inc_ena, cmd.isY(), cmd.Y(), offsetY, Y);
+                    updateCoord(inc_ena, cmd.isU(), cmd.U(), offsetU, U);
+                    updateCoord(inc_ena, cmd.isV(), cmd.V(), offsetV, V);
 
                     I = cmd.isI() ? cmd.I() : 0;
                     J = cmd.isJ() ? cmd.J() : 0;
@@ -793,6 +831,7 @@ deque<ContourPair> GCode::getContours(vector<pair<size_t, size_t>>* const map) c
     UV_ENA axis_ena = UV_ENA::UNKNOWN;
     fpoint_t offset_xy(0, 0), offset_uv(0, 0);
     bool inc_ena = false;
+    bool position_initialized = false;
 
     deque<ContourPair> contours({ContourPair()});
 
@@ -804,6 +843,9 @@ deque<ContourPair> GCode::getContours(vector<pair<size_t, size_t>>* const map) c
         for (const GCommand& cmd: cmdList) {
             if (cmd.type() == GCommandType::G) {
                 if (cmd.isG()) {
+                    if (cmd.G() <= 3)
+                        position_initialized = true;
+
                     switch (cmd.G()) {
                     case 90:
                         inc_ena = false;
@@ -813,14 +855,32 @@ deque<ContourPair> GCode::getContours(vector<pair<size_t, size_t>>* const map) c
                         inc_ena = true;
                         break;
 
+                    // case 92:
+                    //     if (contours.back().empty()) {
+                    //         offset_xy = fpoint_t(0, 0);
+                    //         offset_uv = fpoint_t(0, 0);
+                    //         X = cmd.isX() ? cmd.X() : 0;
+                    //         Y = cmd.isY() ? cmd.Y() : 0;
+                    //         U = cmd.isU() ? cmd.U() : 0;
+                    //         V = cmd.isV() ? cmd.V() : 0;
+                    //     }
+                    //     else {
+                    //         if (cmd.isX()) offset_xy.x = X - cmd.X();
+                    //         if (cmd.isY()) offset_xy.y = Y - cmd.Y();
+                    //         if (cmd.isU()) offset_uv.x = U - cmd.U();
+                    //         if (cmd.isV()) offset_uv.y = V - cmd.V();
+                    //     }
+
+                    //     break;
+
                     case 92:
-                        if (contours.back().empty()) {
-                            offset_xy = fpoint_t(0, 0);
-                            offset_uv = fpoint_t(0, 0);
-                            X = cmd.isX() ? cmd.X() : 0;
-                            Y = cmd.isY() ? cmd.Y() : 0;
-                            U = cmd.isU() ? cmd.U() : 0;
-                            V = cmd.isV() ? cmd.V() : 0;
+                        if (!position_initialized) {
+                            position_initialized = true;
+
+                            if (cmd.isX()) X = cmd.X();
+                            if (cmd.isY()) Y = cmd.Y();
+                            if (cmd.isU()) U = cmd.U();
+                            if (cmd.isV()) V = cmd.V();
                         }
                         else {
                             if (cmd.isX()) offset_xy.x = X - cmd.X();

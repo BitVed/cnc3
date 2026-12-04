@@ -543,8 +543,9 @@ list<GCommand> GFrame::get(int& G, UV_ENA& uv_ena) const {
             uv_reg = true;
             cmd.setU(it->code());
 
-            if (G >= 1 && G <= 3)
+            if (G >= 1 && G <= 3 && !(cmd.isG() && cmd.G() == 92))
                 cmd.setG2(G);
+
             break;
 
         case GEntityType::V:
@@ -552,7 +553,7 @@ list<GCommand> GFrame::get(int& G, UV_ENA& uv_ena) const {
             uv_reg = true;
             cmd.setV(it->code());
 
-            if (G >= 1 && G <= 3)
+            if (G >= 1 && G <= 3 && !(cmd.isG() && cmd.G() == 92))
                 cmd.setG2(G);
 
             break;
