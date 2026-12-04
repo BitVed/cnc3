@@ -10,6 +10,7 @@
 #include <QString>
 
 #include "string_parser.h"
+#include "wire_cut.h"
 #include "main.h"
 
 using namespace std;
@@ -370,6 +371,22 @@ GFrame GFrame::parse(string str, bool& err, const GFrame& prev) {
             entities[1].type() == GEntityType::D && std::isfinite(entities[1].code()) && entities[1].code() > 0;
 
         err = !(g40 || g41_g42);
+#else
+        err = true;
+#endif
+    }
+
+    const bool m111 = std::any_of(
+        entities.begin(), entities.end(), [](const GEntity& ent) {
+            return ent.type() == GEntityType::M && ent.code() == 111;
+        }
+    );
+
+    if (!err && m111) {
+#ifdef STONE
+        err = !(entities.size() == 2 && entities[0].type() == GEntityType::M && entities[0].code() == 111 &&
+                entities[1].type() == GEntityType::P && std::isfinite(entities[1].code()) &&
+                entities[1].code() >= 0 && entities[1].code() <= cut_t::WIRE_BACKLASH_MAX);
 #else
         err = true;
 #endif

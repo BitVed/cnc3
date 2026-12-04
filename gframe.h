@@ -483,6 +483,13 @@ public:
         return GFrame(GEntity('M', uint8_t(110)), GEntity('P', double(low_thld)), GEntity('Q', double(high_thld)), "FB On");
     }
 
+#ifdef STONE
+    // Lateral wire backlash compensation, mm
+    static GFrame M111(double value) {
+        return GFrame(GEntity('M', uint8_t(111)), GEntity('P', value), "Wire Backlash Y");
+    }
+#endif
+
     // programs delimiter: symbol %
     static GFrame delimiter() { return GFrame(PragmaType::DELIMITER); }
 

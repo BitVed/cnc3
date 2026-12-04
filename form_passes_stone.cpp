@@ -1,516 +1,389 @@
 #include "form_passes_stone.h"
-#include <QSpacerItem>
-#include "spinbox_delegate.h"
-#include <QHeaderView>
-#include <QStandardItemModel>
-#include "mode_table_model.h"
-#include <QLineEdit>
-#include "cnc_types.h"
+#include <QDir>
+#include <QFile>
 #include <QFileDialog>
+#include <QFileInfo>
+#include <QFrame>
+#include <QFontMetrics>
+#include <QHBoxLayout>
+#include <QKeySequence>
 #include <QMessageBox>
+#include <QScrollArea>
+#include <QSignalBlocker>
+#include <QSizePolicy>
+#include <QXmlStreamReader>
+#include <QXmlStreamWriter>
+#include <algorithm>
+#include <cmath>
 
-using namespace std;
+namespace {
 
-FormPassesStone::FormPassesStone(ProgramParam& par, QWidget *parent) : QWidget(parent), par(par), m_pass_num(1), m_row(0) {
-    this->setObjectName(tr("Cutting settings"));
-    QLabel* labelTitle = new QLabel(R"(<h1>)" + tr("Cutting settings") + R"(</h1>)");
-    labelTitle->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+QDoubleSpinBox* makeDoubleSpin(double minimum, double maximum,
+                               int decimals, double step,
+                               const QString& suffix) {
+    auto* spin = new QDoubleSpinBox;
+    spin->setDecimals(decimals);
+    spin->setRange(minimum, maximum);
+    spin->setSingleStep(step);
+    spin->setSuffix(suffix);
+    spin->setAccelerated(true);
+    spin->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
+    spin->setAlignment(Qt::AlignRight);
+    spin->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    return spin;
+}
+
+QFrame* separator() {
+    auto* line = new QFrame;
+    line->setFrameShape(QFrame::HLine);
+    line->setFrameShadow(QFrame::Plain);
+    return line;
+}
+
+void addHeading(QVBoxLayout* layout, QLabel* label) {
+    QFont font = label->font();
+    font.setBold(true);
+    label->setFont(font);
+    layout->addWidget(label);
+}
+
+} // namespace
+
+FormPassesStone::FormPassesStone(ProgramParam& par, QWidget* parent)
+    : QWidget(parent), par(par) {
+    setObjectName(tr("Cutting settings"));
+
+    labelTitle = new QLabel(tr("Cutting settings"));
+    QFont titleFont = labelTitle->font();
+    titleFont.setBold(true);
+    labelTitle->setFont(titleFont);
+    labelTitle->setAlignment(Qt::AlignHCenter | Qt::AlignVCenter);
+    titleFont.setPointSize(titleFont.pointSize() + 6);
+    labelTitle->setFont(titleFont);
 
     createPasses();
-//    createModeView();
     createButtons();
 
-    buttons = {
-        btnBack, btnOpen, btnSave, btnSaveAs, btnDefault, btn5, btn6, btn7, btn8, btn9, btn10, btn11, btnGenerate, btnHelp/*,
-        btnNewMode, btnDeleteMode, btnOpenModes, btnSaveModes, btnSaveAsModes, btnDefaultModes*/
-    };
-    labels = {/*labelTimes,*/ labelAuxOffset, labelOvercut, labelTab, /*labelTabOffset, labelTabMode, labelCutMode, labelPumpDelay,*/ labelSpeed/*, tableTitle*/};
-    radio = {radioLeftAux, radioRightAux/*, onePassTab, multiPassTab*/, radioTabNone, radioTabLength, radioTabLast, radioLeftSide, radioRightSide};
-//    combo = {comboTimes, comboCutMode, comboTabMode};
-    checks = {checkAuxOffset, checkOffset, checkTabPause/*, checkPumpPause*/, checkSegmentPause};
-    nums = {inputAuxOffset, inputOvercut, inputTab/*, inputTabOffset*/, inputSpeed};
+    // Only the settings area scrolls on small screens or with large fonts.
+    // The title and all 14 physical-key buttons remain outside the scroll area.
+    auto* cards = new QWidget;
+    cards->setLayout(gridPasses);
+    cards->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Fixed);
 
-//    setFontPointSize(14);
+    // Center the three groups within the existing full-screen window.
+    // The title and physical button strip remain in their original locations.
+    auto* row = new QHBoxLayout;
+    row->setContentsMargins(0, 0, 0, 0);
+    row->addStretch(1);
+    row->addWidget(cards, 8);
+    row->addStretch(1);
 
-    gridPassMode = new QGridLayout;
+    auto* contents = new QWidget;
+    auto* settingsLayout = new QVBoxLayout(contents);
+    settingsLayout->setContentsMargins(12, 12, 12, 12);
+    settingsLayout->addStretch(1);
+    settingsLayout->addLayout(row);
+    settingsLayout->addStretch(1);
+    settingsLayout->setSizeConstraint(QLayout::SetMinimumSize);
+    auto* scroll = new QScrollArea;
+    scroll->setWidgetResizable(true);
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scroll->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+    scroll->setWidget(contents);
 
-    gridPassMode->addWidget(labelTitle, 0, 0, Qt::AlignHCenter);
-    gridPassMode->addLayout(gridPasses, 1, 0, Qt::AlignVCenter | Qt::AlignHCenter);
-
-////    gridPassMode->addItem(new QSpacerItem(32, 0, QSizePolicy::Fixed, QSizePolicy::Preferred), 1, 1);
-//    gridPassMode->addItem(new QSpacerItem(32, 0, QSizePolicy::Fixed, QSizePolicy::Expanding), 1, 1);
-////    gridPassMode->addLayout(gridMode, 1, 2, Qt::AlignVCenter | Qt::AlignLeft);
-
-//    gridPassMode->setColumnStretch(0, 1);
-//    gridPassMode->setColumnStretch(1, 0);
-//    gridPassMode->setColumnStretch(2, 1);
-
-    gridPassMode->setSizeConstraint(QLayout::SetFixedSize);
-
-    mainLayout = new QVBoxLayout;
-    mainLayout->addLayout(gridPassMode);
+    mainLayout = new QVBoxLayout(this);
+    mainLayout->addWidget(labelTitle);
+    mainLayout->addWidget(scroll, 1);
     mainLayout->addLayout(gridButtons);
 
-    this->setLayout(mainLayout);
+    init();
 }
 
 void FormPassesStone::createPasses() {
-    // Scaling offset
+    // First column: geometric offsets and future wire backlash compensation.
+    labelWireOffset = new QLabel(tr("Wire Offset"));
+    inputWireOffset = makeDoubleSpin(0, 3, 3, 0.001, " " + tr("mm"));
+    labelWireOffset->setBuddy(inputWireOffset);
+    checkOffset = new QCheckBox;
+    checkOffset->setAccessibleName(tr("Wire Offset"));
+    radioLeftSide = new QRadioButton(tr("Left Offset"));
+    radioRightSide = new QRadioButton(tr("Right Offset"));
+
+    groupOffset = new QGroupBox;
+    groupOffset->setFlat(true);
+    auto* offsetLayout = new QGridLayout(groupOffset);
+    offsetLayout->setContentsMargins(0, 0, 0, 0);
+    offsetLayout->addWidget(checkOffset, 0, 0);
+    offsetLayout->addWidget(inputWireOffset, 0, 1, 1, 2);
+    offsetLayout->addWidget(radioLeftSide, 1, 1);
+    offsetLayout->addWidget(radioRightSide, 1, 2);
+    offsetLayout->setColumnStretch(1, 1);
+    offsetLayout->setColumnStretch(2, 1);
+
     labelAuxOffset = new QLabel(tr("Additional Offset"));
-    inputAuxOffset = new QDoubleSpinBox;
+    inputAuxOffset = makeDoubleSpin(0, 1000, 3, 1, " " + tr("mm"));
     labelAuxOffset->setBuddy(inputAuxOffset);
-    inputAuxOffset->setSuffix(" " + tr("mm"));
-    inputAuxOffset->setDecimals(3);
-    inputAuxOffset->setSingleStep(1);
-    inputAuxOffset->setMinimum(0);
-    inputAuxOffset->setMaximum(1000);
-    inputAuxOffset->setAccelerated(true);
-    inputAuxOffset->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
     checkAuxOffset = new QCheckBox;
-
+    checkAuxOffset->setAccessibleName(tr("Additional Offset"));
     radioLeftAux = new QRadioButton(tr("Left Offset"));
     radioRightAux = new QRadioButton(tr("Right Offset"));
 
     groupAuxOffset = new QGroupBox;
-    {
-        QGridLayout *grid = new QGridLayout;
+    groupAuxOffset->setFlat(true);
+    auto* auxLayout = new QGridLayout(groupAuxOffset);
+    auxLayout->setContentsMargins(0, 0, 0, 0);
+    auxLayout->addWidget(checkAuxOffset, 0, 0);
+    auxLayout->addWidget(inputAuxOffset, 0, 1, 1, 2);
+    auxLayout->addWidget(radioLeftAux, 1, 1);
+    auxLayout->addWidget(radioRightAux, 1, 2);
+    auxLayout->setColumnStretch(1, 1);
+    auxLayout->setColumnStretch(2, 1);
 
-        grid->addWidget(checkAuxOffset, 0, 0);
-        grid->addWidget(inputAuxOffset, 0, 1, 1, 2);
-        grid->addWidget(radioLeftAux, 1, 1);
-        grid->addWidget(radioRightAux, 1, 2);
-        groupAuxOffset->setLayout(grid);
-    }
-    groupAuxOffset->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    checkWireBacklash = new QCheckBox(tr("Backlash Enable"));
+    labelWireBacklash = new QLabel(tr("Wire Backlash (Y)"));
+    inputWireBacklash = makeDoubleSpin(0, cut_t::WIRE_BACKLASH_MAX,
+                                      3, 0.001, " " + tr("mm"));
+    labelWireBacklash->setBuddy(inputWireBacklash);
+    labelBacklashStatus = new QLabel(tr("Firmware support required"));
+    labelBacklashStatus->setWordWrap(true);
+    auto* backlashGroup = new QGroupBox;
+    auto* backlashLayout = new QGridLayout(backlashGroup);
+    backlashLayout->addWidget(checkWireBacklash, 0, 0, 1, 2);
+    backlashLayout->addWidget(labelWireBacklash, 1, 0);
+    backlashLayout->addWidget(inputWireBacklash, 1, 1);
+    backlashLayout->addWidget(labelBacklashStatus, 2, 0, 1, 2);
 
-    // Cutting offset
-    labelPasses = new QLabel*[par.cutParam.MAX_TIMES];
-    inputOffsets = new QDoubleSpinBox*[par.cutParam.MAX_TIMES];
+    groupCompensation = new QGroupBox(tr("Contour compensation"));
+    auto* compensationLayout = new QVBoxLayout(groupCompensation);
+    addHeading(compensationLayout, labelWireOffset);
+    compensationLayout->addWidget(groupOffset);
+    compensationLayout->addWidget(separator());
+    addHeading(compensationLayout, labelAuxOffset);
+    compensationLayout->addWidget(groupAuxOffset);
+    compensationLayout->addWidget(backlashGroup);
+    compensationLayout->addStretch(1);
 
-    labelPasses[0] = new QLabel(tr("Wire Offset"));
-    inputOffsets[0] = new QDoubleSpinBox;
-    labelPasses[0]->setBuddy(inputOffsets[0]);
-    inputOffsets[0]->setSuffix(" " + tr("mm"));
-    inputOffsets[0]->setDecimals(3);
-    inputOffsets[0]->setSingleStep(0.001);
-    inputOffsets[0]->setMinimum(0);
-    inputOffsets[0]->setMaximum(3);
-    inputOffsets[0]->setAccelerated(true);
-    inputOffsets[0]->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
-    checkOffset = new QCheckBox;
-
-    radioLeftSide = new QRadioButton(tr("Left Offset"));
-    radioRightSide = new QRadioButton(tr("Right Offset"));
-
-    QGroupBox* groupOffset = new QGroupBox;
-    {
-        QGridLayout *grid = new QGridLayout;
-
-        grid->addWidget(checkOffset, 0, 0);
-        grid->addWidget(inputOffsets[0], 0, 1, 1, 2);
-        grid->addWidget(radioLeftSide, 1, 1);
-        grid->addWidget(radioRightSide, 1, 2);
-        groupOffset->setLayout(grid);
-    }
-    groupOffset->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-
-//    labelTimes = new QLabel(tr("Number of passes"));
-//    comboTimes = new QComboBox;
-//    labelTimes->setBuddy(comboTimes);
-
-//    comboTimes->setEditable(true);
-//    comboTimes->lineEdit()->setReadOnly(true);
-//    comboTimes->lineEdit()->setAlignment(Qt::AlignCenter);
-
-//    for (size_t i = 0; i < par.cut.MAX_TIMES; i++) {
-//        comboTimes->addItem(QString::number(i + 1));
-//        comboTimes->setItemData(int(i), Qt::AlignCenter, Qt::TextAlignmentRole);
-//    }
-
-//    comboTimes->lineEdit()->setAlignment(Qt::AlignCenter);
-//    comboTimes->setRange(1, int(par.cut.TIMES_MAX));
-//    comboTimes->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
-
-    labelOvercut = new QLabel(tr("Overcut"));
-    inputOvercut = new QDoubleSpinBox;
-    labelOvercut->setBuddy(inputOvercut);
-    inputOvercut->setSuffix(" " + tr("mm"));
-    inputOvercut->setDecimals(1);
-    inputOvercut->setSingleStep(1);
-    inputOvercut->setMaximum(100);
-    inputOvercut->setAccelerated(true);
-    inputOvercut->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
+    // Second column: tab and overcut.
     labelTab = new QLabel(tr("Tab width"));
-    inputTab = new QDoubleSpinBox;
+    inputTab = makeDoubleSpin(0, 100, 1, 1, " " + tr("mm"));
     labelTab->setBuddy(inputTab);
-    inputTab->setSuffix(" mm");
-    inputTab->setDecimals(1);
-    inputTab->setSingleStep(1);
-    inputTab->setMaximum(100);
-    inputTab->setAccelerated(true);
-    inputTab->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
     radioTabNone = new QRadioButton(tr("None"));
-    radioTabLength = new QRadioButton;
+    radioTabLength = new QRadioButton(tr("Length"));
     radioTabLast = new QRadioButton(tr("Last segment"));
-
-    QGridLayout* gridTab = new QGridLayout;
-    gridTab->addWidget(radioTabNone, 0, 0, 1, 2);
-    gridTab->addWidget(radioTabLength, 1, 0);
-    gridTab->addWidget(inputTab, 1, 1);
-    gridTab->addWidget(radioTabLast, 2, 0, 1, 2);
-
     groupTab = new QGroupBox;
-    groupTab->setLayout(gridTab);
-    groupTab->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-
-//    labelModes = new QLabel*[par.cut.MAX_TIMES];
-//    comboModes = new QComboBox*[par.cut.MAX_TIMES];
-
-//    for (size_t i = 0; i < par.cut.MAX_TIMES; i++) {
-//        labelPasses[i] = new QLabel(tr("Offset on pass") + " " + QString::number(i + 1));
-//        inputOffsets[i] = new QDoubleSpinBox;
-//        labelPasses[i]->setBuddy(inputOffsets[i]);
-//        inputOffsets[i]->setSuffix(" " + tr("mm"));
-//        inputOffsets[i]->setDecimals(3);
-//        inputOffsets[i]->setSingleStep(0.1);
-//        inputOffsets[i]->setMaximum(2);
-//        if (i > 0) inputOffset[i]->setEnabled(false);
-
-//        labelModes[i] = new QLabel(tr("Mode of pass") + " " + QString::number(i + 1));
-//        comboModes[i] = new QComboBox;
-//        labelModes[i]->setBuddy(comboModes[i]);
-//        comboModes[i]->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-//        if (i > 0) comboMode[i]->setEnabled(false);
-//    }
-
-    // Tab
-//    onePassTab = new QRadioButton(tr("Onepass Cutting"));
-//    multiPassTab = new QRadioButton(tr("Multi-pass Cutting"));
-
-//    groupTab = new QGroupBox(tr("Tab"));
-//    groupTab->setLayout(new QHBoxLayout);
-//    groupTab->layout()->addWidget(onePassTab);
-//    groupTab->layout()->addWidget(multiPassTab);
-//    groupTab->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-
-//    labelTabOffset = new QLabel(tr("Tab Offset"));
-//    inputTabOffset = new QDoubleSpinBox;
-//    labelTabOffset->setBuddy(inputTabOffset);
-//    inputTabOffset->setSuffix(" " + tr("mm"));
-//    inputTabOffset->setDecimals(3);
-//    inputTabOffset->setSingleStep(0.1);
-//    inputTabOffset->setMaximum(2);
-
-//    labelCutMode = new QLabel(tr("Entry Line Mode"));
-//    comboCutMode = new QComboBox;
-//    labelCutMode->setBuddy(comboCutMode);
-
-//    labelTabMode = new QLabel(tr("Tab Mode"));
-//    comboTabMode = new QComboBox;
-//    labelTabMode->setBuddy(comboTabMode);
+    groupTab->setFlat(true);
+    auto* tabLayout = new QGridLayout(groupTab);
+    tabLayout->setContentsMargins(0, 0, 0, 0);
+    tabLayout->addWidget(radioTabNone, 0, 0, 1, 2);
+    tabLayout->addWidget(radioTabLength, 1, 0);
+    tabLayout->addWidget(inputTab, 1, 1);
+    tabLayout->addWidget(radioTabLast, 2, 0, 1, 2);
+    tabLayout->setColumnStretch(1, 1);
 
     checkTabPause = new QCheckBox(tr("Tab Pause"));
+    // Retain original behavior: Tab Pause follows the tab selection.
     checkTabPause->setEnabled(false);
+    labelOvercut = new QLabel(tr("Overcut"));
+    inputOvercut = makeDoubleSpin(0, 100, 1, 1, " " + tr("mm"));
+    labelOvercut->setBuddy(inputOvercut);
 
-//    labelPumpDelay = new QLabel(tr("Pump On Delay"));
-//    inputPumpDelay = new QSpinBox;
-//    labelPumpDelay->setBuddy(inputPumpDelay);
-//    inputPumpDelay->setSuffix(" " + tr("sec"));
-//    inputPumpDelay->setRange(30, 600);
-//    inputPumpDelay->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    groupFinishing = new QGroupBox(tr("Tab and overcut"));
+    auto* finishingLayout = new QVBoxLayout(groupFinishing);
+    addHeading(finishingLayout, labelTab);
+    finishingLayout->addWidget(groupTab);
+    finishingLayout->addWidget(checkTabPause);
+    finishingLayout->addWidget(separator());
+    addHeading(finishingLayout, labelOvercut);
+    finishingLayout->addWidget(inputOvercut);
+    finishingLayout->addStretch(1);
 
-//    checkPumpPause = new QCheckBox(tr("Pump On Pause"));
-
+    // Third column: feed and segment pause.
     labelSpeed = new QLabel(tr("Cutting Speed"));
-    inputSpeed = new QDoubleSpinBox;
+    inputSpeed = makeDoubleSpin(0.1, 18, 1, 0.1, " " + tr("mm/min"));
     labelSpeed->setBuddy(inputSpeed);
-    inputSpeed->setSuffix(" " + tr("mm/min"));
-    inputSpeed->setDecimals(1);
-    inputSpeed->setMinimum(0.1);
-    inputSpeed->setMaximum(18);
-    inputSpeed->setSingleStep(0.1);
-    inputSpeed->setAccelerated(true);
-    inputSpeed->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
+    inputSpeed->setStyleSheet(QStringLiteral(
+        "QDoubleSpinBox { background: #233849; color: #7ce7d6; "
+        "font-weight: bold; }"));
     checkSegmentPause = new QCheckBox(tr("Add a pause after each segment"));
     inputSegmentPause = new QSpinBox;
     inputSegmentPause->setSuffix(" " + tr("sec"));
     inputSegmentPause->setRange(1, 600);
-    inputSegmentPause->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    inputSegmentPause->setAlignment(Qt::AlignRight);
+    inputSegmentPause->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
-    QHBoxLayout *layoutSegmentPause = new QHBoxLayout;
-    layoutSegmentPause->addWidget(checkSegmentPause);
-    layoutSegmentPause->addWidget(inputSegmentPause);
+    groupCutting = new QGroupBox(tr("Cutting parameters"));
+    auto* cuttingLayout = new QVBoxLayout(groupCutting);
+    addHeading(cuttingLayout, labelSpeed);
+    cuttingLayout->addWidget(inputSpeed);
+    cuttingLayout->addWidget(separator());
+    cuttingLayout->addWidget(checkSegmentPause);
+    cuttingLayout->addWidget(inputSegmentPause);
+    cuttingLayout->addStretch(1);
 
     gridPasses = new QGridLayout;
+    gridPasses->addWidget(groupCompensation, 0, 0);
+    gridPasses->addWidget(groupFinishing, 0, 1);
+    gridPasses->addWidget(groupCutting, 0, 2);
+    gridPasses->setColumnStretch(0, 11);
+    gridPasses->setColumnStretch(1, 10);
+    gridPasses->setColumnStretch(2, 10);
+    gridPasses->setContentsMargins(0, 0, 0, 0);
+    gridPasses->setHorizontalSpacing(16);
+    gridPasses->setSizeConstraint(QLayout::SetMinimumSize);
 
-//    gridPasses->addWidget(labelTimes, 1, 0, Qt::AlignRight);
-//    gridPasses->addWidget(comboTimes, 1, 1);
+    controls = {labelWireOffset, labelAuxOffset, labelWireBacklash,
+                labelBacklashStatus, labelTab, labelOvercut, labelSpeed,
+                groupCompensation, groupFinishing, groupCutting,
+                checkOffset, checkAuxOffset, checkWireBacklash,
+                checkTabPause, checkSegmentPause,
+                inputWireOffset, inputAuxOffset, inputWireBacklash,
+                inputTab, inputOvercut, inputSpeed, inputSegmentPause,
+                radioLeftSide, radioRightSide, radioLeftAux, radioRightAux,
+                radioTabNone, radioTabLength, radioTabLast};
 
-//    for (int i = 0; i < int(par.cut.MAX_TIMES); i++) {
-//        gridPasses->addWidget(labelPasses[i], 2 + i, 0, Qt::AlignRight);
-//        gridPasses->addWidget(inputOffsets[i], 2 + i, 1, Qt::AlignLeft);
-//        gridPasses->addWidget(labelModes[i], 2 + i, 2, Qt::AlignRight);
-//        gridPasses->addWidget(comboModes[i], 2 + i, 3, Qt::AlignLeft);
-//    }
-
-    gridPasses->addWidget(labelPasses[0], 0, 0, Qt::AlignRight);
-    gridPasses->addWidget(groupOffset, 0, 1, Qt::AlignLeft);
-    gridPasses->addWidget(labelAuxOffset, 1, 0, Qt::AlignRight);
-    gridPasses->addWidget(groupAuxOffset, 1, 1, Qt::AlignLeft);
-
-    QFrame* hLine[3];
-    for (size_t i = 0; i < sizeof(hLine)/sizeof(hLine[0]); i++) {
-        hLine[i] = new QFrame;
-        hLine[i]->setFrameShape(QFrame::HLine);
-        hLine[i]->setFrameShadow(QFrame::Sunken);
-        hLine[i]->setLineWidth(3);
-    }
-
-//    gridPasses->addWidget(labelCutMode, 10, 2, Qt::AlignRight);
-//    gridPasses->addWidget(comboCutMode, 10, 3, Qt::AlignLeft);
-
-//    gridPasses->addWidget(hLine[1], 11, 1, 1, 3);
-
-//    gridPasses->addWidget(groupTab, 12, 1, 1, 3, Qt::AlignLeft | Qt::AlignTop);
-
-    gridPasses->addWidget(labelTab, 2, 0, Qt::AlignRight);
-    gridPasses->addWidget(groupTab, 2, 1, 1, 2, Qt::AlignLeft);
-
-//    gridPasses->addWidget(labelTabOffset, 14, 0, Qt::AlignRight);
-//    gridPasses->addWidget(inputTabOffset, 14, 1, Qt::AlignLeft);
-//    gridPasses->addWidget(labelTabMode, 14, 2, Qt::AlignRight);
-//    gridPasses->addWidget(comboTabMode, 14, 3, Qt::AlignLeft);
-    gridPasses->addWidget(checkTabPause, 3, 1, 1, 2, Qt::AlignLeft);
-
-    gridPasses->addWidget(hLine[0], 4, 1, 1, 2);
-
-    gridPasses->addWidget(labelOvercut, 5, 0, Qt::AlignRight);
-    gridPasses->addWidget(inputOvercut, 5, 1, Qt::AlignLeft);
-
-//    gridPasses->addWidget(hLine[1], 6, 1, 1, 2);
-
-//    gridPasses->addWidget(labelPumpDelay, 7, 0, Qt::AlignLeft);
-//    gridPasses->addWidget(inputPumpDelay, 7, 1, Qt::AlignLeft);
-//    gridPasses->addWidget(checkPumpPause, 8, 1, 1, 2, Qt::AlignLeft);
-
-    gridPasses->addWidget(hLine[1], 9, 1, 1, 3);
-    gridPasses->addWidget(labelSpeed, 10, 0, Qt::AlignRight);
-    gridPasses->addWidget(inputSpeed, 10, 1, Qt::AlignLeft);
-
-    gridPasses->addWidget(hLine[2], 11, 1, 1, 3);
-    gridPasses->addLayout(layoutSegmentPause, 12, 1, 1, 2, Qt::AlignRight);
-
-    gridPasses->setSizeConstraint(QLayout::SetFixedSize);
-
-//    gridPasses->setColumnStretch(0, 0);
-//    gridPasses->setColumnStretch(1, 1);
-//    gridPasses->setColumnStretch(2, 0);
-//    gridPasses->setColumnStretch(3, 1);
-//    gridPasses->setColumnStretch(4, 0);
-
-//    gridPasses->setRowStretch(12, 1);
-
-    init();
-
-    connect(checkAuxOffset, &QCheckBox::clicked, this, [&](bool checked) {
+    connect(checkAuxOffset, &QCheckBox::clicked, this, [this](bool checked) {
         par.cutParam.aux_offset_ena = checked;
-        if (checked)
-            par.cutParam.aux_offset = inputAuxOffset->value();
-        else
-            par.cutParam.aux_offset = 0;
-
+        par.cutParam.aux_offset = checked ? inputAuxOffset->value() : 0.0;
         inputAuxOffset->setEnabled(checked);
         radioLeftAux->setEnabled(checked);
         radioRightAux->setEnabled(checked);
     });
-    connect(inputAuxOffset, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value)   { par.cutParam.aux_offset = value; });
-    connect(radioLeftAux, &QRadioButton::clicked, this, [&]()   { par.cutParam.aux_offset_side = ProgramParam::swapXY ? OFFSET_SIDE::RIGHT : OFFSET_SIDE::LEFT; });
-    connect(radioRightAux, &QRadioButton::clicked, this, [&]()  { par.cutParam.aux_offset_side = ProgramParam::swapXY ? OFFSET_SIDE::LEFT : OFFSET_SIDE::RIGHT; });
+    connect(inputAuxOffset, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double value) { par.cutParam.aux_offset = value; });
+    connect(radioLeftAux, &QRadioButton::clicked, this, [this] {
+        par.cutParam.aux_offset_side = ProgramParam::swapXY ? OFFSET_SIDE::RIGHT : OFFSET_SIDE::LEFT;
+    });
+    connect(radioRightAux, &QRadioButton::clicked, this, [this] {
+        par.cutParam.aux_offset_side = ProgramParam::swapXY ? OFFSET_SIDE::LEFT : OFFSET_SIDE::RIGHT;
+    });
 
-    connect(checkOffset, &QCheckBox::clicked, this, [&](bool checked) {
+    connect(checkOffset, &QCheckBox::clicked, this, [this](bool checked) {
         par.cutParam.offset_ena = checked;
-
-        for (offset_t& o: par.cutParam.offsets)
-            if (checked)
-                o.offset = inputOffsets[0]->value();
-            else
-                o.offset = 0;
-
-        inputOffsets[0]->setEnabled(checked);
+        for (offset_t& o : par.cutParam.offsets)
+            o.offset = checked ? inputWireOffset->value() : 0.0;
+        inputWireOffset->setEnabled(checked);
         radioLeftSide->setEnabled(checked);
         radioRightSide->setEnabled(checked);
     });
-    connect(inputOffsets[0], QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value) {
-        this->par.cutParam.offsets[0].offset = value;
+    connect(inputWireOffset, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double value) {
+        par.cutParam.offsets[0].offset = value;
         par.cutParam.tab_offset.offset = value;
-//        inputTabOffset->setValue(value);
     });
-    connect(radioLeftSide, &QRadioButton::clicked, this, [&]()  { par.cutParam.offset_side = ProgramParam::swapXY ? OFFSET_SIDE::RIGHT : OFFSET_SIDE::LEFT; });
-    connect(radioRightSide, &QRadioButton::clicked, this, [&]() { par.cutParam.offset_side = ProgramParam::swapXY ? OFFSET_SIDE::LEFT : OFFSET_SIDE::RIGHT; });
+    connect(radioLeftSide, &QRadioButton::clicked, this, [this] {
+        par.cutParam.offset_side = ProgramParam::swapXY ? OFFSET_SIDE::RIGHT : OFFSET_SIDE::LEFT;
+    });
+    connect(radioRightSide, &QRadioButton::clicked, this, [this] {
+        par.cutParam.offset_side = ProgramParam::swapXY ? OFFSET_SIDE::LEFT : OFFSET_SIDE::RIGHT;
+    });
 
-//    connect(comboTimes, QOverload<int>::of(&QSpinBox::valueChanged), this, [&](int value)                   { setCutTimes(value); });
-//    connect(comboTimes, QOverload<int>::of(&QComboBox::currentIndexChanged), [&](int index) { setCutTimes(index + 1); });
-    connect(inputOvercut, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value)     { par.cutParam.overcut = value; });
+    connect(checkWireBacklash, &QCheckBox::clicked, this, [this](bool checked) {
+        par.cutParam.wire_backlash_ena = BACKLASH_SUPPORTED && checked;
+        updateBacklashControls();
+    });
+    connect(inputWireBacklash, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double value) { par.cutParam.wire_backlash = value; });
 
-    connect(radioTabNone, &QRadioButton::clicked, this, [&]() {
+    connect(inputOvercut, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double value) { par.cutParam.overcut = value; });
+    connect(radioTabNone, &QRadioButton::clicked, this, [this] {
         par.cutParam.tab = 0;
         par.cutParam.tab_seg = 0;
         par.cutParam.tab_pause = false;
         inputTab->setEnabled(false);
-        checkTabPause->setCheckState(Qt::CheckState::Unchecked);        
+        checkTabPause->setChecked(false);
     });
-
-    connect(radioTabLength, &QRadioButton::clicked, this, [&]() {
+    connect(radioTabLength, &QRadioButton::clicked, this, [this] {
         par.cutParam.tab = inputTab->value();
         par.cutParam.tab_seg = 0;
         par.cutParam.tab_pause = true;
         inputTab->setEnabled(true);
-        checkTabPause->setCheckState(Qt::CheckState::Checked);
+        checkTabPause->setChecked(true);
     });
-
-    connect(radioTabLast, &QRadioButton::clicked, this, [&]() {
+    connect(radioTabLast, &QRadioButton::clicked, this, [this] {
         par.cutParam.tab = 0;
         par.cutParam.tab_seg = 1;
         par.cutParam.tab_pause = true;
         inputTab->setEnabled(false);
-        checkTabPause->setCheckState(Qt::CheckState::Checked);
+        checkTabPause->setChecked(true);
     });
-
-    connect(inputTab, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value)         { par.cutParam.tab = value; });
-
-//    for (size_t i = 0; i < par.cut.offsets.size(); i++) {
-//        connect(inputOffsets[i], QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&, i](double value) {
-//            this->par.cut.offsets[i].offset = value;
-
-//            if (i == 0) {
-//                par.cut.tab_offset.offset = value;
-//                inputTabOffset->setValue(value);
-//            }
-//        });
-
-//        connect(comboModes[i], QOverload<int>::of(&QComboBox::currentIndexChanged), this, [&, i](int index) {
-//            this->par.cut.offsets[i].mode_id = uint8_t(index);
-
-//            if (i == 0) {
-//                par.cut.tab_offset.mode_id = uint8_t(index);
-//                comboTabMode->setCurrentIndex(index);
-//            }
-//        });
-//    }
-
-//    connect(onePassTab, &QRadioButton::clicked, this, [&]() {
-//        par.cut.tab_multi_pass = false;
-//        inputTabOffset->setEnabled(true);
-//        comboTabMode->setEnabled(true);
-//    });
-//    connect(multiPassTab, &QRadioButton::clicked, this, [&]() {
-//        par.cut.tab_multi_pass = true;
-//        inputTabOffset->setEnabled(false);
-//        comboTabMode->setEnabled(false);
-//    });
-//    connect(inputTabOffset, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value)   { par.cut.tab_offset.offset = value; });
-//    connect(comboTabMode, QOverload<int>::of(&QComboBox::currentIndexChanged), [&](int index)               {
-//        par.cut.tab_offset.mode_id = uint8_t(index);
-//    });
-//    connect(comboCutMode, QOverload<int>::of(&QComboBox::currentIndexChanged), [&](int index)               {
-//        par.cut.cutline_mode_id = uint8_t(index);
-//    });
-    connect(checkTabPause, &QCheckBox::clicked, this, [&](bool checked)                                     { par.cutParam.tab_pause = checked; });
-
-//    connect(inputPumpDelay, QOverload<int>::of(&QSpinBox::valueChanged), this, [&](int value)               { par.cut.pump_delay = uint16_t(value); });
-//    connect(checkPumpPause, &QCheckBox::clicked, this, [&](bool checked)                                    {
-//        par.cut.pump_pause = checked;
-//        inputPumpDelay->setEnabled(!checked);
-//    });
+    connect(inputTab, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double value) { par.cutParam.tab = value; });
+    connect(checkTabPause, &QCheckBox::clicked, this, [this](bool checked) {
+        par.cutParam.tab_pause = checked;
+    });
 
     par.cutParam.pump_delay = 0;
     par.cutParam.pump_pause = false;
-
-    connect(inputSpeed, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [&](double value) { par.cutParam.feed_rate = value; });
-
-    connect(checkSegmentPause, &QCheckBox::clicked, this, [&](bool checked) {
+    connect(inputSpeed, QOverload<double>::of(&QDoubleSpinBox::valueChanged),
+            this, [this](double value) { par.cutParam.feed_rate = value; });
+    connect(checkSegmentPause, &QCheckBox::clicked, this, [this](bool checked) {
         par.cutParam.seg_pause = checked ? inputSegmentPause->value() : 0;
         inputSegmentPause->setEnabled(checked);
     });
-
-    connect(inputSegmentPause, QOverload<int>::of(&QSpinBox::valueChanged), this, [&](int value) {
-        par.cutParam.seg_pause = uint16_t(value);
+    connect(inputSegmentPause, QOverload<int>::of(&QSpinBox::valueChanged),
+            this, [this](int value) {
+        if (checkSegmentPause->isChecked())
+            par.cutParam.seg_pause = uint16_t(value);
     });
 }
 
-void FormPassesStone::init(bool /*uv_ena*/) {
-//    initComboMode();
+void FormPassesStone::updateBacklashControls() {
+    // A saved setting must not enable an unsupported function.
+    if (!BACKLASH_SUPPORTED)
+        par.cutParam.wire_backlash_ena = false;
 
-    checkOffset->setCheckState(par.cutParam.offset_ena ? Qt::CheckState::Checked : Qt::CheckState::Unchecked);
-    inputOffsets[0]->setValue(par.cutParam.offsets[0].offset);
-    inputOffsets[0]->setEnabled(par.cutParam.offset_ena);
+    const QSignalBlocker blocker(checkWireBacklash);
+    checkWireBacklash->setChecked(par.cutParam.wire_backlash_ena);
+    checkWireBacklash->setEnabled(BACKLASH_SUPPORTED);
+    const bool enabled = BACKLASH_SUPPORTED && par.cutParam.wire_backlash_ena;
+    inputWireBacklash->setEnabled(enabled);
+    labelWireBacklash->setEnabled(enabled);
+    labelBacklashStatus->setVisible(!BACKLASH_SUPPORTED);
+}
+
+void FormPassesStone::init(bool /*uv_ena*/) {
+    // Refresh widgets without writing partially initialized values back to cut_t.
+    const QSignalBlocker b1(inputWireOffset), b2(inputAuxOffset), b3(inputTab),
+                         b4(inputOvercut), b5(inputSpeed), b6(inputSegmentPause),
+                         b7(inputWireBacklash);
+
+    checkOffset->setChecked(par.cutParam.offset_ena);
+    inputWireOffset->setValue(par.cutParam.offsets[0].offset);
+    inputWireOffset->setEnabled(par.cutParam.offset_ena);
     if (!par.cutParam.offset_ena)
         par.cutParam.offsets[0].offset = 0;
 
-    bool rightChecked = ProgramParam::swapXY ? par.cutParam.offset_side == OFFSET_SIDE::RIGHT : par.cutParam.offset_side == OFFSET_SIDE::LEFT;
-    radioLeftSide->setChecked(rightChecked);
-    radioRightSide->setChecked(!rightChecked);
+    const bool left = ProgramParam::swapXY
+        ? par.cutParam.offset_side == OFFSET_SIDE::RIGHT
+        : par.cutParam.offset_side == OFFSET_SIDE::LEFT;
+    radioLeftSide->setChecked(left);
+    radioRightSide->setChecked(!left);
     radioLeftSide->setEnabled(par.cutParam.offset_ena);
     radioRightSide->setEnabled(par.cutParam.offset_ena);
 
-    //
-    checkAuxOffset->setCheckState(par.cutParam.aux_offset_ena ? Qt::CheckState::Checked : Qt::CheckState::Unchecked);
+    checkAuxOffset->setChecked(par.cutParam.aux_offset_ena);
     inputAuxOffset->setValue(par.cutParam.aux_offset);
     inputAuxOffset->setEnabled(par.cutParam.aux_offset_ena);
     if (!par.cutParam.aux_offset_ena)
         par.cutParam.aux_offset = 0;
 
-    bool auxRightChecked = ProgramParam::swapXY ? par.cutParam.aux_offset_side == OFFSET_SIDE::RIGHT : par.cutParam.aux_offset_side == OFFSET_SIDE::LEFT;
-    radioLeftAux->setChecked(auxRightChecked);
-    radioRightAux->setChecked(!auxRightChecked);
+    const bool auxLeft = ProgramParam::swapXY
+        ? par.cutParam.aux_offset_side == OFFSET_SIDE::RIGHT
+        : par.cutParam.aux_offset_side == OFFSET_SIDE::LEFT;
+    radioLeftAux->setChecked(auxLeft);
+    radioRightAux->setChecked(!auxLeft);
     radioLeftAux->setEnabled(par.cutParam.aux_offset_ena);
     radioRightAux->setEnabled(par.cutParam.aux_offset_ena);
 
-    qDebug("swapXY: %x offset_side: %x (right: %x) aux_offset_side: %x (aux_right: %x)\n",
-           int(ProgramParam::swapXY), int(par.cutParam.offset_side), int(rightChecked), int(par.cutParam.aux_offset_side), int(auxRightChecked));
-
-//    comboTimes->setValue(par.cut.times);
-    int index = par.cutParam.times - 1;
-    if (index < 0)
-        index = 0;
-    else if (index > int(par.cutParam.MAX_TIMES) - 1)
-        index = par.cutParam.MAX_TIMES - 1;
-
-//    comboTimes->setCurrentIndex(par.cut.times - 1 );
-//    setCutTimes(par.cut.times);
+    // Display the stored value, but never activate it on unsupported firmware.
+    inputWireBacklash->setValue(par.cutParam.wire_backlash);
+    updateBacklashControls();
 
     inputOvercut->setValue(par.cutParam.overcut);
-
-//    for (size_t i = 0; i < par.cut.offsets.size(); i++) {
-//        if (i < par.cut.offsets.size()) {
-//            inputOffsets[i]->setValue(par.cut.offsets[i].offset);
-//            comboModes[i]->setCurrentIndex(par.cut.offsets[i].mode_id);
-//        }
-//        else {
-////            inputOffset[i]->setValue(0);
-////            comboMode[i]->setCurrentIndex(0);
-//        }
-//    }
-
-//    comboCutMode->setCurrentIndex(par.cut.cutline_mode_id);
-
-//    onePassTab->setChecked(!par.cut.tab_multi_pass);
-//    multiPassTab->setChecked(par.cut.tab_multi_pass);
-
-//    inputTabOffset->setEnabled(!par.cut.tab_multi_pass);
-//    comboTabMode->setEnabled(!par.cut.tab_multi_pass);
-
-//    inputTabOffset->setValue(par.cut.tab_offset.offset);
-//    comboTabMode->setCurrentIndex(par.cut.tab_offset.mode_id);
-
     inputTab->setEnabled(false);
     inputTab->setValue(par.cutParam.tab);
-
     if (par.cutParam.tab_pause) {
         if (par.cutParam.tab_seg)
             radioTabLast->setChecked(true);
@@ -518,292 +391,90 @@ void FormPassesStone::init(bool /*uv_ena*/) {
             radioTabLength->setChecked(true);
             inputTab->setEnabled(true);
         }
-        checkTabPause->setCheckState(Qt::CheckState::Checked);
-    }
-    else {
+        checkTabPause->setChecked(true);
+    } else {
         radioTabNone->setChecked(true);
-        checkTabPause->setCheckState(Qt::CheckState::Unchecked);
+        checkTabPause->setChecked(false);
     }
-
-//    inputPumpDelay->setValue(par.cut.pump_delay);
-//    inputPumpDelay->setEnabled(!par.cut.pump_pause);
-//    checkPumpPause->setCheckState(par.cut.pump_pause ? Qt::CheckState::Checked : Qt::CheckState::Unchecked);
 
     inputSpeed->setValue(par.cutParam.feed_rate);
-
-    inputSegmentPause->setValue(par.cutParam.seg_pause ? par.cutParam.seg_pause : 30);
-    inputSegmentPause->setEnabled(par.cutParam.seg_pause != 0);
-    checkSegmentPause->setCheckState(par.cutParam.seg_pause != 0 ? Qt::CheckState::Checked : Qt::CheckState::Unchecked);
+    const bool pause = par.cutParam.seg_pause != 0;
+    checkSegmentPause->setChecked(pause);
+    inputSegmentPause->setValue(pause ? par.cutParam.seg_pause : 30);
+    inputSegmentPause->setEnabled(pause);
 }
-
-//void FormStoneOffset::resizeModeView() {
-//    tableMode->resizeColumnsToContents();
-
-//    int width = 0;
-//    for (int i = 0; i < tableMode->model()->columnCount(); i++)
-//        width += tableMode->columnWidth(i);
-
-//    width += tableMode->verticalHeader()->width() + tableMode->columnWidth(0) / 4;
-
-//    int height = tableMode->rowHeight(0) * 10;
-
-//    tableMode->setFixedSize(width, height);
-//}
-
-//void FormStoneOffset::createModeView() {
-//    tableTitle = new QLabel(R"(<h3>)" + tr("Generator Operation Modes") + R"(</h3>)");
-
-//    tableMode = new QTableView;
-
-//    tableMode->setModel(new ModeTableModel(par.genModeList, this));
-//    tableMode->setItemDelegate(new SpinBoxDelegate(this));
-//    resizeModeView();
-
-//    tableMode->horizontalHeader()->setStretchLastSection(true);
-
-////    tableMode->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-
-//    btnNewMode = new QPushButton(tr("New"));
-//    btnDeleteMode = new QPushButton(tr("Delete"));
-//    btnOpenModes = new QPushButton(tr("Open"));
-//    btnSaveModes = new QPushButton(tr("Save"));
-//    btnSaveModes->setEnabled(false);
-//    btnSaveAsModes = new QPushButton(tr("Save As"));
-//    btnDefaultModes = new QPushButton(tr("Factory"));
-
-//    vboxEdit = new QVBoxLayout;
-//    vboxEdit->addWidget(btnNewMode);
-//    vboxEdit->addWidget(btnDeleteMode);
-//    vboxEdit->addWidget(btnOpenModes);
-//    vboxEdit->addWidget(btnSaveModes);
-//    vboxEdit->addWidget(btnSaveAsModes);
-//    vboxEdit->addWidget(btnDefaultModes);
-////    vboxEdit->addItem(new QSpacerItem(10, 10, QSizePolicy::Fixed, QSizePolicy::Expanding));
-//    vboxEdit->setSizeConstraint(QLayout::SetFixedSize);
-
-//    gridMode = new QGridLayout;
-//    gridMode->addWidget(tableTitle, 0, 0, Qt::AlignHCenter | Qt::AlignBottom);
-
-//    gridMode->addWidget(tableMode, 1, 0, Qt::AlignLeft | Qt::AlignTop);
-//    gridMode->addLayout(vboxEdit, 1, 1, Qt::AlignLeft | Qt::AlignTop);
-//    gridMode->setSizeConstraint(QLayout::SetFixedSize);
-
-////    gridMode->setColumnStretch(0, 0);
-////    gridMode->setColumnStretch(1, 1);
-////    gridMode->setColumnStretch(2, 1);
-
-//    connect(tableMode, SIGNAL(clicked(const QModelIndex&)), this, SLOT(onTableModeClicked(const QModelIndex&)));
-
-//    connect(btnNewMode, &QPushButton::clicked, this, [&]() {
-//        tableMode->model()->insertRow(int(par.genModeList.size()));
-//        initComboMode();
-//        unbindModesFile();
-//    });
-
-//    connect(btnOpenModes, &QPushButton::clicked, this, &FormPasses::on_btnOpenModes_clicked);
-//    connect(btnSaveModes, &QPushButton::clicked, this, &FormPasses::on_btnSaveModes_clicked);
-//    connect(btnSaveAsModes, &QPushButton::clicked, this, &FormPasses::on_btnSaveAsModes_clicked);
-
-//    connect(btnDeleteMode, &QPushButton::clicked, this, [&]() {
-//        tableMode->model()->removeRow(m_row);
-//        initComboMode();
-//    });
-
-//    connect(btnDefaultModes, &QPushButton::clicked, this, [&]() {
-//        QItemSelectionModel* m = tableMode->selectionModel();
-
-//        par.setDefaultGenModeList();
-//        tableMode->setModel(new ModeTableModel(par.genModeList, this));
-//        delete m;
-
-//        tableMode->resizeColumnsToContents();
-
-//        initComboMode();
-
-//        unbindModesFile();
-//    });
-//}
-
-//void FormStoneOffset::bindModesFile() { btnSaveModes->setEnabled(true); }
-//void FormStoneOffset::unbindModesFile() { btnSaveModes->setEnabled(false); }
-//bool FormStoneOffset::bindedModesFile() const { return btnSaveModes->isEnabled(); }
-
-//void FormStoneOffset::on_btnOpenModes_clicked() {
-//    QString new_filePath = QFileDialog::getOpenFileName(this, tr("Open modes file"),
-//                               par.fileDir + "/" + par.modesFileName,
-//                               tr("Modes file (*.xmd *.XMD)"));
-
-//    if (new_filePath.length() != 0) {
-//        QFileInfo fInfo(new_filePath);
-//        par.fileDir = fInfo.dir().path();
-//        par.modesFileName = fInfo.fileName();
-
-//        QFile file(par.fileDir + "/" + par.modesFileName);
-
-//        if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
-//            QMessageBox::critical(this, tr("Operation modes: Open File Error"), file.errorString());
-//        else {
-//            GeneratorModeList list(par.genModeList);
-//            list.openXML(file);
-
-//            if (list.hasError())
-//                QMessageBox::critical(this, tr("Operation modes: Parse File Error"), list.errorString(), QMessageBox::Ok);
-//            else {
-//                QItemSelectionModel* m = tableMode->selectionModel();
-
-//                par.genModeList = list.get();
-//                tableMode->setModel(new ModeTableModel(par.genModeList, this));
-
-//                delete m;
-
-//                tableMode->resizeColumnsToContents();
-
-//                initComboMode();
-
-//                bindModesFile();
-//            }
-
-//            file.close();
-//        }
-
-////            par.saveSettings();
-//    }
-//}
-
-//void FormStoneOffset::on_btnSaveModes_clicked() {
-//    QDir dir(par.fileDir);
-//    if (!dir.exists())
-//        par.fileDir.clear();
-
-//    if (!bindedModesFile() || par.fileDir.length() == 0 || par.modesFileName.length() == 0)
-//        on_btnSaveAsModes_clicked();
-//    else {
-//        QFile file(par.fileDir + "/" + par.modesFileName);
-
-//        if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
-//            QMessageBox::critical(this, tr("Operation modes: Save File Error"), file.errorString());
-//        else {
-//            GeneratorModeList list(par.genModeList);
-//            list.saveXML(file);
-//            file.close();
-//        }
-//    }
-//}
-
-//void FormStoneOffset::on_btnSaveAsModes_clicked() {
-//    QString new_filePath = QFileDialog::getSaveFileName(this, tr("Save modes file"),
-//                               par.fileDir + "/" + par.modesFileName,
-//                               tr("Modes file (*.xmd *.XMD)"));
-
-//    if (new_filePath.length() != 0) {
-//        QFileInfo fInfo(new_filePath);
-//        par.fileDir = fInfo.dir().path();
-//        par.modesFileName = fInfo.fileName();
-//        bindModesFile();
-//        on_btnSaveModes_clicked();
-////            par.saveSettings();
-//    }
-//}
 
 void FormPassesStone::on_btnOpen_clicked() {
     QDir dir(par.projDir);
-
     if (!dir.exists()) {
         par.projDir = QDir::homePath() + par.projDirDefault;
         dir = QDir(par.projDir);
-
-        if (!dir.exists()) {
-            bool OK = dir.mkpath(".");
-
-            if (!OK)
-                par.projDir.clear();
-        }
+        if (!dir.exists() && !dir.mkpath("."))
+            par.projDir.clear();
     }
 
     QString selectedFilter = tr("Cutting settings files") + " (*.xpar *.XPAR)";
-    QString new_filePath = QFileDialog::getOpenFileName(this, tr("Open cutting settings file"),
-                                par.projDir + "/" + par.parFileName,
-                                selectedFilter + ";;" + tr("All files") + " (*)",
-                                &selectedFilter
-                            );
+    const QString new_filePath = QFileDialog::getOpenFileName(
+        this, tr("Open cutting settings file"), par.projDir + "/" + par.parFileName,
+        selectedFilter + ";;" + tr("All files") + " (*)", &selectedFilter);
+    if (new_filePath.isEmpty())
+        return;
 
-    if (new_filePath.length()) {
-        QFileInfo fInfo(new_filePath);
-        par.projDir = fInfo.dir().path();
-        par.parFileName = fInfo.fileName();
-
-        QFile file(par.projDir + "/" + par.parFileName);
-
-        if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
-            QMessageBox::critical(this, tr("Cutting settings: Open file error"), file.errorString());
-        else {
-            QXmlStreamReader xml;
-            xml.setDevice(&file);
-            bool err = false;
-
-            while (xml.tokenType() != QXmlStreamReader::StartDocument) {
-                err = xml.atEnd() || xml.hasError();
-                if (err) break;
-                xml.readNext();
-            }
-
-            if (!err)
-                par.cutParam.read(xml);
-
-            if (xml.hasError()) {
-                QMessageBox::critical(this, tr("Cutting settings: Parse file error"), xml.errorString(), QMessageBox::Ok);
-                return;
-            }
-
-            file.close();
-            init();
-        }
+    QFile file(new_filePath);
+    if (!file.open(QIODevice::ReadOnly | QIODevice::Text)) {
+        QMessageBox::critical(this, tr("Cutting settings: Open file error"), file.errorString());
+        return;
     }
+
+    QXmlStreamReader xml(&file);
+    // Read a copy so a failed load cannot partially overwrite active settings.
+    cut_t settings = par.cutParam;
+    if (!settings.read(xml) || xml.hasError() || settings.offsets.empty()) {
+        QMessageBox::critical(this, tr("Cutting settings: Parse file error"),
+                              xml.hasError() ? xml.errorString() : tr("Invalid cutting settings"));
+        return;
+    }
+    if (!BACKLASH_SUPPORTED)
+        settings.wire_backlash_ena = false;
+    par.cutParam = settings;
+    QFileInfo fInfo(new_filePath);
+    par.projDir = fInfo.dir().path();
+    par.parFileName = fInfo.fileName();
+    init();
 }
 
 void FormPassesStone::on_btnSave_clicked() {
-    if (par.projDir.length() == 0 || par.parFileName.length() == 0)
+    if (par.projDir.isEmpty() || par.parFileName.isEmpty()) {
         on_btnSaveAs_clicked();
-    else {
-        QFile file(par.projDir + "/" + par.parFileName);
-
-        if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
-            QMessageBox::critical(this, tr("Cutting settings: Save file error"), file.errorString());
-        else {
-            QXmlStreamWriter xml(&file);
-            xml.setAutoFormatting(true);
-            xml.writeStartDocument();
-            xml.writeStartElement("param");
-                par.cutParam.write(xml);
-//                GeneratorModeList(par.genModesList).write(xml);
-            xml.writeEndElement();
-            xml.writeEndDocument();
-
-            file.close();
-        }
+        return;
     }
+    updateBacklashControls();
+    QFile file(par.projDir + "/" + par.parFileName);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        QMessageBox::critical(this, tr("Cutting settings: Save file error"), file.errorString());
+        return;
+    }
+    QXmlStreamWriter xml(&file);
+    xml.setAutoFormatting(true);
+    xml.writeStartDocument();
+    xml.writeStartElement("param");
+    par.cutParam.write(xml);
+    xml.writeEndElement();
+    xml.writeEndDocument();
 }
 
 void FormPassesStone::on_btnSaveAs_clicked() {
     QDir dir(par.projDir);
-
     if (!dir.exists()) {
         par.projDir = QDir::homePath() + par.projDirDefault;
         dir = QDir(par.projDir);
-
-        if (!dir.exists()) {
-            bool OK = dir.mkpath(".");
-
-            if (!OK)
-                par.projDir.clear();
-        }
+        if (!dir.exists() && !dir.mkpath("."))
+            par.projDir.clear();
     }
-
-    QString new_filePath = QFileDialog::getSaveFileName(this, tr("Save cutting settings"),
-                               par.projDir + "/" + par.parFileName,
-                               tr("Cutting settings files") + " (*.xpar *.XPAR)");
-
-    if (new_filePath.length() != 0) {
+    const QString new_filePath = QFileDialog::getSaveFileName(
+        this, tr("Save cutting settings"), par.projDir + "/" + par.parFileName,
+        tr("Cutting settings files") + " (*.xpar *.XPAR)");
+    if (!new_filePath.isEmpty()) {
         QFileInfo fInfo(new_filePath);
         par.projDir = fInfo.dir().path();
         par.parFileName = fInfo.completeBaseName() + ".xpar";
@@ -811,223 +482,86 @@ void FormPassesStone::on_btnSaveAs_clicked() {
     }
 }
 
-
 void FormPassesStone::createButtons() {
     btnBack = new QPushButton(tr("Back"));
     btnBack->setStatusTip(tr("Return to Contour editor") + "   Alt+Left");
     btnBack->setShortcut(QKeySequence::Back);
-
     btnOpen = new QPushButton(tr("Open"));
     btnOpen->setStatusTip(tr("Open cutting settings from file") + "   Ctrl+O");
     btnOpen->setShortcut(QKeySequence("Ctrl+O"));
-
     btnSave = new QPushButton(tr("Save"));
     btnSave->setStatusTip(tr("Save cutting settings") + "   Ctrl+S");
     btnSave->setShortcut(QKeySequence("Ctrl+S"));
-
     btnSaveAs = new QPushButton(tr("Save as"));
     btnSaveAs->setStatusTip(tr("Save cutting settings into a new file"));
-
     btnDefault = new QPushButton(tr("Default"));
     btnDefault->setStatusTip(tr("Set default values"));
-
+    btn5 = new QPushButton;
+    btn6 = new QPushButton;
+    btn7 = new QPushButton;
+    btn8 = new QPushButton;
+    btn9 = new QPushButton;
+    btn10 = new QPushButton;
+    btn11 = new QPushButton;
     btnGenerate = new QPushButton(tr("Generate"));
     btnGenerate->setStatusTip(tr("Generate G-code"));
-
-    btn6 = new QPushButton;
-    btn6->setEnabled(false);
-
-    btn7 = new QPushButton;
-    btn7->setEnabled(false);
-
-    btn8 = new QPushButton;
-    btn8->setEnabled(false);
-
-    btn9 = new QPushButton;
-    btn9->setEnabled(false);
-
-    btn10 = new QPushButton;
-    btn10->setEnabled(false);
-
-    btn11 = new QPushButton;
-    btn11->setEnabled(false);
-
-    btn5 = new QPushButton;
-    btn5->setEnabled(false);
-
+    btnGenerate->setStyleSheet(QStringLiteral(
+        "QPushButton { background: #e6a439; color: #263544; font-weight: bold; }"
+        "QPushButton:pressed { background: #c88b28; }"
+        "QPushButton:disabled { background: #d3d5d8; color: #7a7f84; }"));
     btnHelp = new QPushButton(tr("Help"));
     btnHelp->setStatusTip(tr("Open Help") + "   F1");
     btnHelp->setShortcut(QKeySequence::HelpContents);
 
+    buttons = {btnBack, btnOpen, btnSave, btnSaveAs, btnDefault,
+               btn5, btn6, btn7, btn8, btn9, btn10, btn11, btnGenerate, btnHelp};
     gridButtons = new QGridLayout;
+    for (int i = 0; i < int(buttons.size()); ++i) {
+        buttons[i]->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        gridButtons->addWidget(buttons[i], 0, i);
+        gridButtons->setColumnStretch(i, 1);
+        if (i >= 5 && i <= 11)
+            buttons[i]->setEnabled(false);
+    }
 
-    gridButtons->addWidget(btnBack, 0, 0);
-    gridButtons->addWidget(btnOpen, 0, 1);
-    gridButtons->addWidget(btnSave, 0, 2);
-    gridButtons->addWidget(btnSaveAs, 0, 3);
-    gridButtons->addWidget(btnDefault, 0, 4);
-    gridButtons->addWidget(btn5, 0, 5);
-    gridButtons->addWidget(btn6, 0, 6);
-    gridButtons->addWidget(btn7, 0, 7);
-    gridButtons->addWidget(btn8, 0, 8);
-    gridButtons->addWidget(btn9, 0, 9);
-    gridButtons->addWidget(btn10, 0, 10);
-    gridButtons->addWidget(btn11, 0, 11);
-    gridButtons->addWidget(btnGenerate, 0, 12);
-    gridButtons->addWidget(btnHelp, 0, 13);
-
-    connect(btnBack, &QPushButton::clicked, this, [&]() { emit backPageClicked(); });
+    connect(btnBack, &QPushButton::clicked, this, [this] { emit backPageClicked(); });
     connect(btnOpen, &QPushButton::clicked, this, &FormPassesStone::on_btnOpen_clicked);
     connect(btnSave, &QPushButton::clicked, this, &FormPassesStone::on_btnSave_clicked);
     connect(btnSaveAs, &QPushButton::clicked, this, &FormPassesStone::on_btnSaveAs_clicked);
-    connect(btnDefault, &QPushButton::clicked, this, [&]() {
-        par.setDefaultCutParam();        
+    connect(btnDefault, &QPushButton::clicked, this, [this] {
+        par.setDefaultCutParam();
         init();
     });
-
-    connect(btnGenerate, &QPushButton::clicked, this, [&]() {
+    connect(btnGenerate, &QPushButton::clicked, this, [this] {
+        updateBacklashControls();
         par.cutParam.times = 1;
-
         emit generateClicked();
     });
-
-    connect(btnHelp, &QPushButton::clicked, this, [&]() { emit helpPageClicked(help_file); });
-}
-
-//void FormStoneOffset::initComboMode() {
-//    QStringList newText;
-
-//    for (size_t i = 0; i < par.genModeList.size(); i++)
-//        newText.push_back(tr("Mode") + " " + QString::number(i + 1));
-
-//    for (size_t i = 0; i < par.cut.MAX_TIMES; i++) {
-//        comboModes[i]->clear();
-//        comboModes[i]->addItems(newText);
-//    }
-
-//    comboTabMode->clear();
-//    comboTabMode->addItems(newText);
-
-//    comboCutMode->clear();
-//    comboCutMode->addItems(newText);
-//}
-
-//void FormStoneOffset::setCutTimes(int times) {
-//    par.cut.times = (times > 0) ? uint8_t(times) : 1;
-
-//    for (size_t i = 0; i < par.cut.MAX_TIMES; i++) {
-//        if (i < par.cut.times) {
-//            inputOffsets[i]->setEnabled(true);
-//            comboModes[i]->setEnabled(true);
-//        }
-//        else {
-//            inputOffsets[i]->setEnabled(false);
-//            comboModes[i]->setEnabled(false);
-//        }
-//    }
-//}
-
-//void FormStoneOffset::onTableModeClicked(const QModelIndex& index) {
-//    if (index.isValid())
-//        m_row = index.row() < 0 ? 0 : index.row();
-//}
-
-FormPassesStone::~FormPassesStone() {
-    if (labelPasses) {
-        delete[] labelPasses;
-        labelPasses = nullptr;
-    }
-//    delete[] labelModes;
-    if (inputOffsets) {
-        delete[] inputOffsets;
-        inputOffsets = nullptr;
-    }
-//    delete[] comboModes;
+    connect(btnHelp, &QPushButton::clicked, this, [this] { emit helpPageClicked(help_file); });
 }
 
 void FormPassesStone::setFontPointSize(int pointSize) {
-    QFont font;
+    const auto setSize = [](QWidget* widget, int size) {
+        QFont font = widget->font();
+        font.setPointSize(size);
+        widget->setFont(font);
+    };
+    for (QWidget* control : controls)
+        setSize(control, pointSize);
+    for (QPushButton* button : buttons)
+        setSize(button, pointSize);
+    setSize(labelTitle, pointSize + 6);
+    setSize(inputSpeed, pointSize + 4);
+    setSize(labelBacklashStatus, std::max(8, pointSize - 2));
 
-    for (QPushButton* o: buttons) {
-        if (!o) continue;
-
-        font = o->font();
-        font.setPointSize(pointSize);
-        o->setFont(font);
+    // Use font-relative dimensions rather than fixed pixel widths.
+    const int height = QFontMetrics(inputWireOffset->font()).height();
+    for (QDoubleSpinBox* spin : {inputWireOffset, inputAuxOffset,
+                                inputWireBacklash, inputTab,
+                                inputOvercut, inputSpeed}) {
+        spin->setMinimumHeight(height * 2);
     }
-
-    for (QLabel* o: labels) {
-        if (!o) continue;
-
-        font = o->font();
-        font.setPointSize(pointSize);
-        o->setFont(font);
-    }
-
-//    for (size_t i = 0; i < par.cut.MAX_TIMES; i++) {
-//        font = labelPasses[i]->font();
-//        font.setPointSize(pointSize);
-//        labelPasses[i]->setFont(font);
-
-//        font = labelModes[i]->font();
-//        font.setPointSize(pointSize);
-//        labelModes[i]->setFont(font);
-
-//        font = comboModes[i]->font();
-//        font.setPointSize(pointSize);
-//        comboModes[i]->setFont(font);
-
-//        font = inputOffsets[i]->font();
-//        font.setPointSize(pointSize);
-//        inputOffsets[i]->setFont(font);
-//    }
-
-    font = labelPasses[0]->font();
-    font.setPointSize(pointSize);
-    labelPasses[0]->setFont(font);
-
-    font = inputOffsets[0]->font();
-    font.setPointSize(pointSize);
-    inputOffsets[0]->setFont(font);
-
-    for (QRadioButton* o: radio) {
-        font = o->font();
-        font.setPointSize(pointSize);
-        o->setFont(font);
-    }
-
-    for (QComboBox* o: combo) {
-        font = o->font();
-        font.setPointSize(pointSize);
-        o->setFont(font);
-    }
-
-    for (QCheckBox* o: checks) {
-        font = o->font();
-        font.setPointSize(pointSize);
-        o->setFont(font);
-    }
-
-    for (QDoubleSpinBox* o: nums) {
-        font = o->font();
-        font.setPointSize(pointSize);
-        o->setFont(font);
-    }
-
-//    font = inputPumpDelay->font();
-//    font.setPointSize(pointSize);
-//    inputPumpDelay->setFont(font);
-
-//    font = groupTab->font();
-//    font.setPointSize(pointSize);
-//    groupTab->setFont(font);
-
-//    font = tableMode->font();
-//    font.setPointSize(pointSize);
-//    tableMode->setFont(font);
-//    resizeModeView();
-
-    font = inputSegmentPause->font();
-    font.setPointSize(pointSize);
-    inputSegmentPause->setFont(font);
+    inputSegmentPause->setMinimumHeight(height * 2);
+    inputSpeed->setMinimumHeight(QFontMetrics(inputSpeed->font()).height() * 2);
+    gridPasses->setHorizontalSpacing(height);
 }

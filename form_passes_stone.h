@@ -7,109 +7,63 @@
 #include <QLabel>
 #include <QSpinBox>
 #include <QDoubleSpinBox>
-#include <QComboBox>
 #include <QCheckBox>
 #include <QPushButton>
 #include <QGridLayout>
-#include <QTableView>
+#include <QVBoxLayout>
+#include <vector>
 #include "program_param.h"
 
 class FormPassesStone : public QWidget {
     Q_OBJECT
 
+    // Keep false until both MCU and FPGA support wire backlash compensation.
+    static constexpr bool BACKLASH_SUPPORTED = false;
+
     const QString help_file = "passes.html";
     ProgramParam& par;
 
-    QRadioButton *radioLeftAux, *radioRightAux;
-    QGroupBox *groupAuxOffset, *groupOffset;
+    QLabel* labelTitle;
+    QLabel *labelWireOffset, *labelAuxOffset, *labelWireBacklash;
+    QLabel *labelTab, *labelOvercut, *labelSpeed, *labelBacklashStatus;
 
-    QLabel /**labelTimes,*/ *labelAuxOffset, *labelOvercut, *labelTab;
-    QLabel **labelPasses;
-//    QLabel** labelModes;
-
-//    QLabel *labelTabOffset, labelTabMode;
-
-//    QComboBox *comboTimes;
-    QDoubleSpinBox *inputAuxOffset, *inputOvercut, *inputTab;
-    QDoubleSpinBox **inputOffsets;
-
-    QRadioButton *radioTabNone, *radioTabLength, *radioTabLast, *radioLeftSide, *radioRightSide;
-    QGroupBox* groupTab;
-
-//    QComboBox** comboModes;
-
-//    QLabel* labelCutMode;
-//    QComboBox* comboCutMode;
-
-//    QRadioButton *onePassTab, *multiPassTab;
-//    QGroupBox *groupTab;
-//    QDoubleSpinBox* inputTabOffset;
-//    QComboBox* comboTabMode;
-    QCheckBox *checkAuxOffset, *checkOffset, *checkTabPause;
-
-//    QLabel* labelPumpDelay;
-//    QSpinBox* inputPumpDelay;
-//    QCheckBox* checkPumpPause;
-
-    QLabel* labelSpeed;
-    QDoubleSpinBox* inputSpeed;
-
-    QPushButton *btnBack, *btnOpen, *btnSave, *btnSaveAs, *btnDefault, *btn5, *btn6, *btn7, *btn8, *btn9, *btn10, *btn11, *btnGenerate, *btnHelp;
-    QGridLayout* gridButtons;
-
-    QGridLayout *gridPasses, *gridPassMode;
-    QVBoxLayout* mainLayout;
-
-//    QLabel* tableTitle;
-//    QTableView* tableMode;
-//    QPushButton *btnNewMode, *btnDeleteMode, *btnOpenModes, *btnSaveModes, *btnSaveAsModes, *btnDefaultModes;
-    QVBoxLayout *vboxEdit;
-//    QGridLayout* gridMode;
-
-    QCheckBox* checkSegmentPause;
+    QDoubleSpinBox *inputWireOffset, *inputAuxOffset, *inputWireBacklash;
+    QDoubleSpinBox *inputTab, *inputOvercut, *inputSpeed;
     QSpinBox* inputSegmentPause;
 
-    std::vector<QPushButton*> buttons;
-    std::vector<QLabel*> labels;
-    std::vector<QRadioButton*> radio;
-    std::vector<QComboBox*> combo;
-    std::vector<QCheckBox*> checks;
-    std::vector<QDoubleSpinBox*> nums;
+    QRadioButton *radioLeftSide, *radioRightSide;
+    QRadioButton *radioLeftAux, *radioRightAux;
+    QRadioButton *radioTabNone, *radioTabLength, *radioTabLast;
 
-    size_t m_pass_num;
-    int m_row;
+    QCheckBox *checkOffset, *checkAuxOffset, *checkWireBacklash;
+    QCheckBox *checkTabPause, *checkSegmentPause;
+
+    QGroupBox *groupCompensation, *groupFinishing, *groupCutting;
+    QGroupBox *groupOffset, *groupAuxOffset, *groupTab;
+
+    QPushButton *btnBack, *btnOpen, *btnSave, *btnSaveAs, *btnDefault;
+    QPushButton *btn5, *btn6, *btn7, *btn8, *btn9, *btn10, *btn11;
+    QPushButton *btnGenerate, *btnHelp;
+
+    QGridLayout *gridPasses, *gridButtons;
+    QVBoxLayout* mainLayout;
+
+    std::vector<QPushButton*> buttons;
+    std::vector<QWidget*> controls;
 
     void createPasses();
-
-    void resizeModeView();
-    void createModeView();
     void createButtons();
-
-    void initComboMode();
-    void setCutTimes(int times);
+    void updateBacklashControls();
 
     void on_btnOpen_clicked();
     void on_btnSave_clicked();
     void on_btnSaveAs_clicked();
 
-    void on_btnOpenModes_clicked();
-    void on_btnSaveModes_clicked();
-    void on_btnSaveAsModes_clicked();
-
-//    void bindModesFile();
-//    void unbindModesFile();
-//    bool bindedModesFile() const;
-
-private slots:
-//    void onTableModeClicked(const QModelIndex& index);
-
 public:
-//    explicit FormPasses(QWidget *parent = nullptr);
     FormPassesStone(ProgramParam& par, QWidget *parent = nullptr);
-    ~FormPassesStone();
+    ~FormPassesStone() override = default;
 
     void init(bool uv_ena = false);
-
     void setFontPointSize(int pointSize);
 
 signals:

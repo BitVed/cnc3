@@ -7,13 +7,14 @@
 #include <QString>
 #include <QtXml>
 #include <QFile>
-#include "main.h"
+//#include "main.h"
 #include "my_types.h"
-#include "generator_mode_list.h"
+//#include "generator_mode_list.h"
 
 struct cut_t {
     constexpr static const uint32_t MAX_TIMES = 7;
     constexpr static const uint32_t DEFAULT_TAB = 2;
+    static constexpr double WIRE_BACKLASH_MAX = 3.0;
 
     uint8_t times;
     uint8_t cutline_mode_id;
@@ -22,6 +23,10 @@ struct cut_t {
     uint16_t pump_delay, seg_pause; // sec
     size_t tab_seg;
     double aux_offset, tab, overcut, feed_rate, L, H, T, D, wire_D;
+
+    bool wire_backlash_ena {false};
+    double wire_backlash {0.0}; // mm, Y axis
+
     bool uv_ena {false}, D_ena {false};
     AXIS D_axis;
     DIR D_wire_side;

@@ -104,14 +104,44 @@ int GCode::parse(const string& gcode) {
     int i = 1;
     bool err = false;
 
-    istringstream input;
-    input.str(gcode);
-
+    istringstream input(gcode);
     GFrame prev;
+
+#ifdef STONE
+    bool backlashDefined = false;
+    bool motionStarted = false;
+
+    int G = -1;
+    UV_ENA axis_ena = UV_ENA::UNKNOWN;
+#endif
 
     for (string line; getline(input, line); ) {
         GFrame frame = GFrame::parse(line, err, prev);
-        if (err) break;
+
+        if (err)
+            break;
+
+#ifdef STONE
+        const auto commands = frame.get(G, axis_ena);
+
+        for (const GCommand& cmd : commands) {
+            if (cmd.isM() && cmd.M() == 111) {
+                if (backlashDefined || motionStarted) {
+                    err = true;
+                    break;
+                }
+
+                backlashDefined = true;
+            }
+
+            if (cmd.isG() && cmd.G() <= 3)
+                motionStarted = true;
+        }
+
+        if (err)
+            break;
+#endif
+
         i++;
 
         if (!frame.empty())
@@ -146,6 +176,16 @@ bool GCode::generate(const cut_t& cut, const deque<ContourPair>& contours, const
                 if (init) {
                     init = false;
                     frames.push_back(GFrame::delimiter());
+
+#ifdef STONE
+                    if (!std::isfinite(cut.wire_backlash) || cut.wire_backlash < 0 || cut.wire_backlash > cut_t::WIRE_BACKLASH_MAX) {
+                        frames.clear();
+                        m_error = "Invalid wire backlash";
+                        return false;
+                    }
+
+                    frames.push_back(GFrame::M111(cut.wire_backlash));
+#endif
 
                     if (cut.uv_ena) {
                         frames.push_back(GFrame::M100(cut.L, cut.H));
@@ -1386,6 +1426,11 @@ GCodeSettings GCode::getSettings() const {
                     res.D_dir = ((int)cmd.Q() == 0) ? DIR::DIR_PLUS : DIR::DIR_MINUS;
                 }
             }
+
+#ifdef STONE
+            if (cmd.isM() && cmd.M() == 111 && cmd.isP())
+                res.wire_backlash = cmd.P();
+#endif
 
             if (!res.uv_ena && res.valid.LH && res.valid.T && cmd.isUV()) { // first UV command
                 res.uv_ena = true;

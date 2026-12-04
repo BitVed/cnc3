@@ -1,4 +1,7 @@
 #include "wire_cut.h"
+
+#include <cmath>
+
 #include "xml_ext.h"
 
 using namespace xml_ext;
@@ -65,6 +68,8 @@ void cut_t::write(QXmlStreamWriter& xml) const {
         writeUInt(xml, "tab_seg", tab_seg);
 
         writeDouble(xml, "aux_offset", aux_offset);
+        writeDouble(xml, "wire_backlash", wire_backlash);
+
         writeDouble(xml, "speed", feed_rate);
 
         writeBool(xml, "tab_multi_pass", tab_multi_pass);
@@ -107,6 +112,8 @@ bool cut_t::read(QXmlStreamReader &xml) {
         xml.readNext();
     }
 
+    wire_backlash = 0.0;
+
     while (!(xml.tokenType() == QXmlStreamReader::EndElement && xml.name() == "cut")) {
         if (xml.atEnd() || xml.hasError())
             return false;
@@ -130,6 +137,16 @@ bool cut_t::read(QXmlStreamReader &xml) {
                 readUInt(xml, tab_seg);
             else if (xml.name() == "aux_offset")
                 readDouble(xml, aux_offset);
+            else if (xml.name() == "wire_backlash") {
+                double value = 0.0;
+
+                if (!readDouble(xml, value) || !std::isfinite(value) || value < 0 || value > WIRE_BACKLASH_MAX) {
+                    xml.raiseError("Invalid wire backlash");
+                    return false;
+                }
+
+                wire_backlash = value;
+            }
             else if (xml.name() == "speed")
                 readDouble(xml, feed_rate);
             else if (xml.name() == "tab_multi_pass")

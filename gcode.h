@@ -26,6 +26,7 @@ struct GCodeSettings {
     DIR D_dir {DIR::DIR_MINUS};
     double L{0}, H{0}, T{0}, D{0};
     double bot_coe {0}; // H/L
+    double wire_backlash {0.0};
 
     bool isUV() const {
         return uv_ena && valid.LH && valid.T && L > 0.001 && H > 0.001 && T > 0.001 && H + T < L;
