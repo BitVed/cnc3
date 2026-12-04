@@ -819,10 +819,275 @@ void GCode::RtoIJ() {
     }
 }
 
+#ifdef STONE
+bool GCode::applyWireCompensation() {
+    auto result = frames;
+    Contour contour;
+    std::vector<size_t> indices;
+    std::vector<GCommand> moves;
+    fpoint_t pos, leadStart;
+
+    double offset = 0;
+    bool active = false;
+    bool exitPending = false;
+
+    int G = -1;
+    UV_ENA axis_ena = UV_ENA::UNKNOWN;
+
+    const auto fail = [this](const std::string& msg) {
+        m_error = "Wire compensation: " + msg;
+        return false;
+    };
+
+    const auto finitePoint = [](const fpoint_t& pt) {
+        return std::isfinite(pt.x) && std::isfinite(pt.y);
+    };
+
+    for (size_t i = 0; i < frames.size(); ++i) {
+        const GFrame& frame = frames[i];
+        const auto& entities = frame.entities();
+
+        // G41 / G40 are standalone compiler commands
+        if (!entities.empty() && entities.front().type() == GEntityType::G) {
+            const double g = entities.front().code();
+
+            if (g == 41) {
+                if (active || exitPending)
+                    return fail("Unexpected G41");
+
+                if (entities.size() != 2 || entities[1].type() != GEntityType::D)
+                    return fail("Invalid G41");
+
+                offset = entities[1].code();
+
+                if (!std::isfinite(offset) || offset <= 0)
+                    return fail("Invalid offset");
+
+                contour.clear();
+                indices.clear();
+                moves.clear();
+
+                leadStart = pos;
+                active = true;
+
+                result[i].clear();
+                continue;
+            }
+
+            if (g == 40) {
+                result[i].clear();
+
+                if (!active)
+                    continue;
+
+                if (indices.size() < 2)
+                    return fail("Contour is too short");
+
+                if (contour.isLoop())
+                    return fail("Lead-in required");
+
+                if (!contour.offset(OFFSET_SIDE::LEFT, offset))
+                    return fail(contour.lastError());
+
+                if (contour.count() != indices.size())
+                    return fail("Segment count changed");
+
+                fpoint_t prev = leadStart;
+                size_t n = 0;
+
+                for (const SegmentEntity* ent : contour.entities()) {
+                    if (!ent || ent->isPoint())
+                        return fail("Invalid offset segment");
+
+                    const GCommand& cmd = moves[n];
+                    const bool line = cmd.G() == 1;
+
+                    if (line && ent->type() != DXF_ENTITY_TYPE::LINE)
+                        return fail("Line type changed");
+
+                    if (!line && ent->type() != DXF_ENTITY_TYPE::ARC)
+                        return fail("Arc type changed");
+
+                    const fpoint_t A = ent->point_0();
+                    const fpoint_t B = ent->point_1();
+
+                    if (!finitePoint(A) || !finitePoint(B) || !std::isfinite(ent->length()))
+                        return fail("Invalid coordinates");
+
+                    if (n != 0 && prev != A)
+                        return fail("Disconnected contour");
+
+                    GFrame out;
+
+                    if (line)
+                        out = GFrame::G1(B.x, B.y);
+                    else {
+                        const fpoint_t C = ent->center();
+
+                        if (!finitePoint(C) || ent->radius() <= M_PRECISION)
+                            return fail("Invalid arc");
+
+                        const double I = C.x - prev.x;
+                        const double J = C.y - prev.y;
+
+                        out = ent->CCW() ? GFrame::G3(B.x, B.y, I, J) : GFrame::G2(B.x, B.y, I, J);
+                    }
+
+                    if (cmd.isF())
+                        out.append(GFrame::F(cmd.F()));
+
+                    result[indices[n]] = std::move(out);
+
+                    prev = B;
+                    ++n;
+                }
+
+                active = false;
+                exitPending = true;
+
+                contour.clear();
+                indices.clear();
+                moves.clear();
+
+                continue;
+            }
+        }
+
+        const auto commands = frame.get(G, axis_ena);
+
+        for (const GCommand& cmd : commands) {
+            if (cmd.isUV())
+                return fail("XYUV is not supported");
+
+            if (cmd.isM() && cmd.M() == 2 && active)
+                return fail("Missing G40 before M2");
+
+            if (!cmd.isG())
+                continue;
+
+            if (cmd.G() == 92) {
+                if (active)
+                    return fail("Unexpected G92");
+
+                if (cmd.isX()) pos.x = cmd.X();
+                if (cmd.isY()) pos.y = cmd.Y();
+
+                continue;
+            }
+
+            if (cmd.G() > 3)
+                continue;
+
+            fpoint_t next = pos;
+
+            if (cmd.isX()) next.x = cmd.X();
+            if (cmd.isY()) next.y = cmd.Y();
+
+            if (!finitePoint(next))
+                return fail("Invalid position");
+
+            if (exitPending) {
+                if (cmd.G() != 1)
+                    return fail("G1 lead-out required");
+
+                exitPending = false;
+            }
+
+            if (active) {
+                if (cmd.G() == 0)
+                    return fail("G0 inside compensation");
+
+                if (indices.empty()) {
+                    if (cmd.G() != 1)
+                        return fail("G1 lead-in required");
+
+                    if (SegmentEntity::length(pos, next) < offset)
+                        return fail("Lead-in is too short");
+                }
+
+                if (cmd.G() == 1) {
+                    if (pos == next)
+                        return fail("Zero length line");
+
+                    contour.push_back(new SegmentLine(pos, next));
+                }
+                else {
+                    const fpoint_t C(pos.x + cmd.I(), pos.y + cmd.J());
+
+                    const double R = SegmentEntity::length(pos, C);
+                    const double R2 = SegmentEntity::length(next, C);
+
+                    if (!finitePoint(C) || !std::isfinite(R) || R <= M_PRECISION || std::fabs(R - R2) > 2 * M_PRECISION)
+                        return fail("Invalid source arc");
+
+                    if (cmd.G() == 3 && (R - offset) <= M_PRECISION)
+                        return fail("Offset exceeds radius");
+
+                    contour.push_back(new SegmentArc(pos, next, C, cmd.G() == 3));
+                }
+
+                indices.push_back(i);
+                moves.push_back(cmd);
+            }
+
+            pos = next;
+        }
+    }
+
+    if (active)
+        return fail("Missing G40");
+
+    result.erase(
+        std::remove_if(result.begin(), result.end(), [](const GFrame& frame) { return frame.empty(); }),
+            result.end()
+        );
+
+    frames.swap(result);
+
+    return true;
+}
+#endif
+
+// void GCode::normalize() {
+//     removeComments();
+//     gNormalize();
+//     RtoIJ();
+// }
+
 void GCode::normalize() {
+    m_error.clear();
     removeComments();
+
+#ifdef STONE
+    const bool compensation = std::any_of(
+        frames.begin(), frames.end(), [](const GFrame& frame) {
+            const auto& ents = frame.entities();
+
+            return !ents.empty() && ents.front().type() == GEntityType::G &&
+                   (ents.front().code() == 40 || ents.front().code() == 41);
+        }
+    );
+
+    if (compensation) {
+        for (const GFrame& frame : frames) {
+            for (const GEntity& ent : frame.entities()) {
+                if (ent.type() == GEntityType::U || ent.type() == GEntityType::V) {
+                    m_error = "Wire compensation: XYUV is not supported";
+                    frames.clear();
+                    return;
+                }
+            }
+        }
+    }
+#endif
+
     gNormalize();
     RtoIJ();
+
+#ifdef STONE
+    if (compensation && !applyWireCompensation())
+        frames.clear();
+#endif
 }
 
 deque<ContourPair> GCode::getContours(vector<pair<size_t, size_t>>* const map) const {

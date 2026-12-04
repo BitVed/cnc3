@@ -65,6 +65,10 @@ class GCode {
 
     void addG2G2(fpoint_t& A, const fpoint_t& B, fpoint_t& A2, const fpoint_t& B2, const fpoint_t& C);
 
+#ifdef STONE
+    bool applyWireCompensation();
+#endif
+
 public:
     GCode() {}
     GCode(const GCode& other) : frames(other.frames) { }

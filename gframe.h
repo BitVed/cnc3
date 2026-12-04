@@ -7,7 +7,7 @@
 #include "double_ext.h"
 #include "fpoint_t.h"
 
-enum class GEntityType : uint8_t { NONE, G, M, X, Y, U, V, I, J, R, F, P, Q };
+enum class GEntityType : uint8_t { NONE, G, M, X, Y, U, V, I, J, R, F, P, Q, D };
 enum class UV_ENA : int8_t { UNKNOWN = -1, DISABLE, ENABLE };
 
 class GEntity {

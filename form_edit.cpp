@@ -366,10 +366,23 @@ void FormEdit::on_btnContour_clicked() {
 
 void FormEdit::on_btnRun_clicked() {
     par.gcode = compile();
+
+    if (par.gcode.empty())
+        return;
+
     par.gcodeSettings = par.gcode.getSettings();
 
-    if (!par.gcode.empty())
-        emit runPageClicked();
+#ifdef STONE
+    GCode normalized(par.gcode);
+    normalized.normalize();
+
+    if (normalized.empty()) {
+        showMessage(tr("Error") + ": " + QString::fromStdString(normalized.lastError()));
+        return;
+    }
+#endif
+
+    emit runPageClicked();
 }
 
 void FormEdit::on_btnImit_clicked() {

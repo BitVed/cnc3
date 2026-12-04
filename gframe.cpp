@@ -10,6 +10,7 @@
 #include <QString>
 
 #include "string_parser.h"
+#include "main.h"
 
 using namespace std;
 
@@ -28,6 +29,7 @@ GEntity::GEntity(char type, double value) : m_code(value) {
     case 'F': m_type = GEntityType::F; break;
     case 'P': m_type = GEntityType::P; break;
     case 'Q': m_type = GEntityType::Q; break;
+    case 'D': m_type = GEntityType::D; break;
     default: m_type = GEntityType::NONE; break;
     }
 }
@@ -47,6 +49,7 @@ string GEntity::toString(int decimals) const {
     case GEntityType::F: return writeString('F', m_code);
     case GEntityType::P: return writeString('P', m_code);
     case GEntityType::Q: return writeString('Q', m_code);
+    case GEntityType::D: return writeString('D', m_code);
     }
 
     return "";
@@ -330,7 +333,7 @@ GFrame GFrame::parse(string str, bool& err, const GFrame& prev) {
 
             break;
 
-        case 'X': case 'Y': case 'U': case 'V': case 'I': case 'J': case 'R': case 'F': case 'P': case 'Q':
+        case 'X': case 'Y': case 'U': case 'V': case 'I': case 'J': case 'R': case 'F': case 'P': case 'Q': case 'D':
             err = !parser.getDouble(newDouble);
 
             if (!err) {
@@ -347,6 +350,28 @@ GFrame GFrame::parse(string str, bool& err, const GFrame& prev) {
             err = true;
             break;
         }
+    }
+
+    const auto& entities = frame.m_entities;
+
+    const bool compensation = std::any_of(
+        entities.begin(), entities.end(), [](const GEntity& ent) {
+            return  ent.type() == GEntityType::D ||
+                    (ent.type() == GEntityType::G && ent.code() >= 40 && ent.code() <= 42);
+        }
+    );
+
+    if (!err && compensation) {
+#ifdef STONE
+        const bool g40 = entities.size() == 1 && entities[0].type() == GEntityType::G && entities[0].code() == 40;
+
+        const bool g41 = entities.size() == 2 && entities[0].type() == GEntityType::G && entities[0].code() == 41 &&
+            entities[1].type() == GEntityType::D && std::isfinite(entities[1].code()) && entities[1].code() > 0;
+
+        err = !(g40 || g41);
+#else
+        err = true;
+#endif
     }
 
     return frame;

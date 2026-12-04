@@ -473,6 +473,9 @@ bool FormRun::loadGcode() {
     size_t wrsize = 0, pa_size = 0;
     m_info.clear();
 
+    if (par.gcode.empty() || m_gframes.empty())
+        return false;
+
     qDebug("Write frames");
     QElapsedTimer t;
     t.start();    
