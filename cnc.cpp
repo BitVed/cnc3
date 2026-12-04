@@ -1,6 +1,9 @@
 #include "cnc.h"
+
 #include <vector>
 #include <list>
+#include <cstring>
+
 #include "aux_items.h"
 #include <cstdio>
 #include <ctime>
@@ -27,6 +30,15 @@ namespace {
     };
 
     using FilePtr = std::unique_ptr<FILE, FileCloser>;
+
+    int32_t floatToInt32(float value) noexcept {
+        static_assert(sizeof(float) == sizeof(int32_t));
+
+        int32_t result;
+        std::memcpy(&result, &value, sizeof(result));
+
+        return result;
+    }
 }
 
 CncCom Cnc::m_com;
@@ -467,6 +479,8 @@ float angle360(float a) {
     return a;
 }
 
+
+
 bool Cnc::centering(
         CENTER_MODE_T mode,
         int touches, int attempts,
@@ -522,13 +536,14 @@ bool Cnc::centering(
         int32_t data[] = {
             int32_t(rollVel)<<24 | int32_t(attempts)<<16 | int32_t(touches)<<8 | int32_t(mode),
             int32_t(fineSharePct)<<16 | int32_t(cnc_adc_volt_t::toCode(0, thld)),
-            *reinterpret_cast<int32_t*>(&R),
-            *reinterpret_cast<int32_t*>(&rollback),
-            *reinterpret_cast<int32_t*>(&speedCoarse),
-            *reinterpret_cast<int32_t*>(&speedFine),
-            *reinterpret_cast<int32_t*>(&angle0),
-            *reinterpret_cast<int32_t*>(&angle1),
-            *reinterpret_cast<int32_t*>(&angle2)
+
+            floatToInt32(R),
+            floatToInt32(rollback),
+            floatToInt32(speedCoarse),
+            floatToInt32(speedFine),
+            floatToInt32(angle0),
+            floatToInt32(angle1),
+            floatToInt32(angle2)
         };
 
         return m_com.write(ADDR::CENTER_MODE, data, sizeof(data));
