@@ -828,6 +828,8 @@ bool GCode::applyWireCompensation() {
     fpoint_t pos, leadStart;
 
     double offset = 0;
+    OFFSET_SIDE side = OFFSET_SIDE::LEFT;
+
     bool active = false;
     bool exitPending = false;
 
@@ -851,13 +853,14 @@ bool GCode::applyWireCompensation() {
         if (!entities.empty() && entities.front().type() == GEntityType::G) {
             const double g = entities.front().code();
 
-            if (g == 41) {
+            if (g == 41 || g == 42) {
                 if (active || exitPending)
-                    return fail("Unexpected G41");
+                    return fail("Unexpected G41/G42");
 
                 if (entities.size() != 2 || entities[1].type() != GEntityType::D)
-                    return fail("Invalid G41");
+                    return fail("Invalid G41/G42");
 
+                side = g == 41 ? OFFSET_SIDE::LEFT : OFFSET_SIDE::RIGHT;
                 offset = entities[1].code();
 
                 if (!std::isfinite(offset) || offset <= 0)
@@ -886,7 +889,7 @@ bool GCode::applyWireCompensation() {
                 if (contour.isLoop())
                     return fail("Lead-in required");
 
-                if (!contour.offset(OFFSET_SIDE::LEFT, offset))
+                if (!contour.offset(side, offset))
                     return fail(contour.lastError());
 
                 if (contour.count() != indices.size())
@@ -1020,7 +1023,10 @@ bool GCode::applyWireCompensation() {
                     if (!finitePoint(C) || !std::isfinite(R) || R <= M_PRECISION || std::fabs(R - R2) > 2 * M_PRECISION)
                         return fail("Invalid source arc");
 
-                    if (cmd.G() == 3 && (R - offset) <= M_PRECISION)
+                    const bool radiusDecreases =    (cmd.G() == 3 && side == OFFSET_SIDE::LEFT) ||
+                                                    (cmd.G() == 2 && side == OFFSET_SIDE::RIGHT);
+
+                    if (radiusDecreases && (R - offset) <= M_PRECISION)
                         return fail("Offset exceeds radius");
 
                     contour.push_back(new SegmentArc(pos, next, C, cmd.G() == 3));
@@ -1048,12 +1054,6 @@ bool GCode::applyWireCompensation() {
 }
 #endif
 
-// void GCode::normalize() {
-//     removeComments();
-//     gNormalize();
-//     RtoIJ();
-// }
-
 void GCode::normalize() {
     m_error.clear();
     removeComments();
@@ -1064,7 +1064,7 @@ void GCode::normalize() {
             const auto& ents = frame.entities();
 
             return !ents.empty() && ents.front().type() == GEntityType::G &&
-                   (ents.front().code() == 40 || ents.front().code() == 41);
+                   (ents.front().code() == 40 || ents.front().code() == 41 || ents.front().code() == 42);
         }
     );
 

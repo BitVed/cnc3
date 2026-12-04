@@ -365,10 +365,11 @@ GFrame GFrame::parse(string str, bool& err, const GFrame& prev) {
 #ifdef STONE
         const bool g40 = entities.size() == 1 && entities[0].type() == GEntityType::G && entities[0].code() == 40;
 
-        const bool g41 = entities.size() == 2 && entities[0].type() == GEntityType::G && entities[0].code() == 41 &&
+        const bool g41_g42 = entities.size() == 2 && entities[0].type() == GEntityType::G &&
+            (entities[0].code() == 41 || entities[0].code() == 42) &&
             entities[1].type() == GEntityType::D && std::isfinite(entities[1].code()) && entities[1].code() > 0;
 
-        err = !(g40 || g41);
+        err = !(g40 || g41_g42);
 #else
         err = true;
 #endif
