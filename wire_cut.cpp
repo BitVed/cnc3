@@ -68,7 +68,9 @@ void cut_t::write(QXmlStreamWriter& xml) const {
         writeUInt(xml, "tab_seg", tab_seg);
 
         writeDouble(xml, "aux_offset", aux_offset);
-        writeDouble(xml, "wire_backlash", wire_backlash);
+
+        writeBool(xml, "wire_backlash_ena", wire_backlash_ena);
+        writeDouble(xml, "wire_backlash", wire_backlash);        
 
         writeDouble(xml, "speed", feed_rate);
 
@@ -112,6 +114,7 @@ bool cut_t::read(QXmlStreamReader &xml) {
         xml.readNext();
     }
 
+    wire_backlash_ena = false;
     wire_backlash = 0.0;
 
     while (!(xml.tokenType() == QXmlStreamReader::EndElement && xml.name() == "cut")) {
@@ -137,6 +140,8 @@ bool cut_t::read(QXmlStreamReader &xml) {
                 readUInt(xml, tab_seg);
             else if (xml.name() == "aux_offset")
                 readDouble(xml, aux_offset);
+            else if (xml.name() == "wire_backlash_ena")
+                readBool(xml, wire_backlash_ena);
             else if (xml.name() == "wire_backlash") {
                 double value = 0.0;
 
