@@ -25,6 +25,13 @@ QT += serialport xml
 QT += core5compat
 
 CONFIG += c++17
+gcc|clang {
+    QMAKE_CXXFLAGS_RELEASE -= -O3 -O1 -Os -Ofast
+    QMAKE_CXXFLAGS_RELEASE += -O2
+
+    QMAKE_CXXFLAGS_DEBUG += -O0
+}
+
 CONFIG += qwt
 
 #requires(qtConfig(tableview))

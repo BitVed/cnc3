@@ -104,36 +104,26 @@ bool SegmentArc::isPoint() const { return m_R < M_PRECISION; }
 bool SegmentArc::isCircle() const { return point_0() == point_1() && m_R >= M_PRECISION; }
 
 vector<fpoint_t> SegmentArc::getPoints() const {
-    vector<fpoint_t> res;    
+    vector<fpoint_t> res;
 
-    double a = m_alpha;
-    double R = radius();
-    fpoint_t pt;
+    const double R = radius();
+    const double da = deltaAngle();
+    const double angle = std::fabs(da);
+    const double dir = m_flags.ccw ? 1.0 : -1.0;
 
+    const size_t count = static_cast<size_t>(std::ceil(angle / ANGLE_STEP));
+
+    res.reserve(count + 1);
     res.push_back(point_0());
 
-    if (m_flags.ccw) {
-        if (a >= m_beta) a -= 2 * M_PI;
-        a += ANGLE_STEP;
+    for (size_t i = 1; i < count; ++i) {
+        const double a = m_alpha + dir * i * ANGLE_STEP;
 
-        for (; a < m_beta; a += ANGLE_STEP) {
-            pt.x = m_C.x + R * cos(a);
-            pt.y = m_C.y + R * sin(a);
-            res.push_back(pt);
-        }
-    }
-    else {
-        if (a <= m_beta) a += 2 * M_PI;
-        a -= ANGLE_STEP;
-
-        for (; a > m_beta; a -= ANGLE_STEP) {
-            pt.x = m_C.x + R * cos(a);
-            pt.y = m_C.y + R * sin(a);
-            res.push_back(pt);
-        }
+        res.emplace_back(m_C.x + R * std::cos(a), m_C.y + R * std::sin(a));
     }
 
     res.push_back(point_1());
+
     return res;
 }
 
@@ -291,20 +281,28 @@ ContourRange SegmentArc::range() const {
 double SegmentArc::length() const { return fabs(deltaAngle()) * radius(); }
 
 double SegmentArc::length(const fpoint_t& pt) const {
-    double R, gamma;
-    polar(m_C, pt, R, gamma);
-    gamma = range360(gamma);
+    if (isPoint())
+        return 0.0;
 
-    double dGamma = deltaAngle(m_flags.ccw, m_alpha, gamma);
-    dGamma = fabs(dGamma);
+    const double gamma = std::atan2(pt.y - m_C.y, pt.x - m_C.x);
+    const double fullAngle = fabs(deltaAngle());
 
-    double dArc = fabs(deltaAngle());
+    double angle = m_flags.ccw ? gamma - m_alpha : m_alpha - gamma;
 
-    if (dGamma >= dArc)
-        return length();
-    else
-        return dGamma * radius();
+    angle = std::fmod(angle, 2 * M_PI);
+
+    if (angle < 0.0)
+        angle += 2 * M_PI;
+
+    if (angle > fullAngle) {
+        // Position outside the arc:
+        // choose the nearest endpoint.
+        return lengthSquare(pt, point_0()) <= lengthSquare(pt, point_1()) ? 0.0 : length();
+    }
+
+    return angle * radius();
 }
+
 double SegmentArc::distance(const fpoint_t& pt) const {
     double CP, gamma;
     polar(m_C, pt, CP, gamma);
