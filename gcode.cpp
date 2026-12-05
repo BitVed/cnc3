@@ -178,13 +178,18 @@ bool GCode::generate(const cut_t& cut, const deque<ContourPair>& contours, const
                     frames.push_back(GFrame::delimiter());
 
 #ifdef STONE
-                    if (!std::isfinite(cut.wire_backlash) || cut.wire_backlash < 0 || cut.wire_backlash > cut_t::WIRE_BACKLASH_MAX) {
-                        frames.clear();
-                        m_error = "Invalid wire backlash";
-                        return false;
-                    }
+                    if (cut.wire_backlash_ena) {
+                        if (!std::isfinite(cut.wire_backlash) || cut.wire_backlash < 0 ||
+                            cut.wire_backlash > cut_t::WIRE_BACKLASH_MAX)
+                        {
+                            frames.clear();
+                            m_error = "Invalid wire backlash";
+                            return false;
+                        }
 
-                    frames.push_back(GFrame::M111(cut.wire_backlash));
+                        if (cut.wire_backlash > 0.000999)
+                            frames.push_back(GFrame::M111(cut.wire_backlash));
+                    }
 #endif
 
                     if (cut.uv_ena) {

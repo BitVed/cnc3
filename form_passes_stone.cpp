@@ -53,7 +53,7 @@ FormPassesStone::FormPassesStone(ProgramParam& par, QWidget* parent)
     : QWidget(parent), par(par) {
     setObjectName(tr("Cutting settings"));
 
-    labelTitle = new QLabel(tr("Cutting settings"));
+    labelTitle = new QLabel(tr("Cutting Settings"));
     QFont titleFont = labelTitle->font();
     titleFont.setBold(true);
     labelTitle->setFont(titleFont);
@@ -107,8 +107,8 @@ void FormPassesStone::createPasses() {
     labelWireOffset->setBuddy(inputWireOffset);
     checkOffset = new QCheckBox;
     checkOffset->setAccessibleName(tr("Wire Offset"));
-    radioLeftSide = new QRadioButton(tr("Left Offset"));
-    radioRightSide = new QRadioButton(tr("Right Offset"));
+    radioLeftSide = new QRadioButton(tr("Left"));
+    radioRightSide = new QRadioButton(tr("Right"));
 
     groupOffset = new QGroupBox;
     groupOffset->setFlat(true);
@@ -126,8 +126,8 @@ void FormPassesStone::createPasses() {
     labelAuxOffset->setBuddy(inputAuxOffset);
     checkAuxOffset = new QCheckBox;
     checkAuxOffset->setAccessibleName(tr("Additional Offset"));
-    radioLeftAux = new QRadioButton(tr("Left Offset"));
-    radioRightAux = new QRadioButton(tr("Right Offset"));
+    radioLeftAux = new QRadioButton(tr("Left"));
+    radioRightAux = new QRadioButton(tr("Right"));
 
     groupAuxOffset = new QGroupBox;
     groupAuxOffset->setFlat(true);
@@ -140,37 +140,44 @@ void FormPassesStone::createPasses() {
     auxLayout->setColumnStretch(1, 1);
     auxLayout->setColumnStretch(2, 1);
 
-    checkWireBacklash = new QCheckBox(tr("Backlash Enable"));
     labelWireBacklash = new QLabel(tr("Wire Backlash (Y)"));
+    checkWireBacklash = new QCheckBox;
+    checkWireBacklash->setAccessibleName(tr("Enable Backlash Compensation"));
+    checkWireBacklash->setToolTip(tr("Enable lateral wire backlash compensation along the Y axis"));
     inputWireBacklash = makeDoubleSpin(0, cut_t::WIRE_BACKLASH_MAX,
                                       3, 0.001, " " + tr("mm"));
     labelWireBacklash->setBuddy(inputWireBacklash);
-    labelBacklashStatus = new QLabel(tr("Firmware support required"));
+    labelBacklashStatus = new QLabel(tr("Not supported by firmware"));
     labelBacklashStatus->setWordWrap(true);
     auto* backlashGroup = new QGroupBox;
+    backlashGroup->setFlat(true);
     auto* backlashLayout = new QGridLayout(backlashGroup);
-    backlashLayout->addWidget(checkWireBacklash, 0, 0, 1, 2);
-    backlashLayout->addWidget(labelWireBacklash, 1, 0);
-    backlashLayout->addWidget(inputWireBacklash, 1, 1);
-    backlashLayout->addWidget(labelBacklashStatus, 2, 0, 1, 2);
+    backlashLayout->setContentsMargins(0, 0, 0, 0);
+    backlashLayout->addWidget(checkWireBacklash, 0, 0);
+    backlashLayout->addWidget(inputWireBacklash, 0, 1, 1, 2);
+    backlashLayout->addWidget(labelBacklashStatus, 1, 1, 1, 2);
+    backlashLayout->setColumnStretch(1, 1);
+    backlashLayout->setColumnStretch(2, 1);
 
-    groupCompensation = new QGroupBox(tr("Contour compensation"));
+    groupCompensation = new QGroupBox(tr("Contour Compensation"));
     auto* compensationLayout = new QVBoxLayout(groupCompensation);
     addHeading(compensationLayout, labelWireOffset);
     compensationLayout->addWidget(groupOffset);
     compensationLayout->addWidget(separator());
     addHeading(compensationLayout, labelAuxOffset);
     compensationLayout->addWidget(groupAuxOffset);
+    compensationLayout->addWidget(separator());
+    addHeading(compensationLayout, labelWireBacklash);
     compensationLayout->addWidget(backlashGroup);
     compensationLayout->addStretch(1);
 
     // Second column: tab and overcut.
-    labelTab = new QLabel(tr("Tab width"));
+    labelTab = new QLabel(tr("Holding Tab"));
     inputTab = makeDoubleSpin(0, 100, 1, 1, " " + tr("mm"));
     labelTab->setBuddy(inputTab);
     radioTabNone = new QRadioButton(tr("None"));
-    radioTabLength = new QRadioButton(tr("Length"));
-    radioTabLast = new QRadioButton(tr("Last segment"));
+    radioTabLength = new QRadioButton(tr("By Length"));
+    radioTabLast = new QRadioButton(tr("Last Segment"));
     groupTab = new QGroupBox;
     groupTab->setFlat(true);
     auto* tabLayout = new QGridLayout(groupTab);
@@ -181,14 +188,14 @@ void FormPassesStone::createPasses() {
     tabLayout->addWidget(radioTabLast, 2, 0, 1, 2);
     tabLayout->setColumnStretch(1, 1);
 
-    checkTabPause = new QCheckBox(tr("Tab Pause"));
+    checkTabPause = new QCheckBox(tr("Pause Before Tab Cutting"));
     // Retain original behavior: Tab Pause follows the tab selection.
     checkTabPause->setEnabled(false);
     labelOvercut = new QLabel(tr("Overcut"));
     inputOvercut = makeDoubleSpin(0, 100, 1, 1, " " + tr("mm"));
     labelOvercut->setBuddy(inputOvercut);
 
-    groupFinishing = new QGroupBox(tr("Tab and overcut"));
+    groupFinishing = new QGroupBox(tr("Tab and Overcut"));
     auto* finishingLayout = new QVBoxLayout(groupFinishing);
     addHeading(finishingLayout, labelTab);
     finishingLayout->addWidget(groupTab);
@@ -199,20 +206,17 @@ void FormPassesStone::createPasses() {
     finishingLayout->addStretch(1);
 
     // Third column: feed and segment pause.
-    labelSpeed = new QLabel(tr("Cutting Speed"));
+    labelSpeed = new QLabel(tr("Feed Rate"));
     inputSpeed = makeDoubleSpin(0.1, 18, 1, 0.1, " " + tr("mm/min"));
     labelSpeed->setBuddy(inputSpeed);
-    inputSpeed->setStyleSheet(QStringLiteral(
-        "QDoubleSpinBox { background: #233849; color: #7ce7d6; "
-        "font-weight: bold; }"));
-    checkSegmentPause = new QCheckBox(tr("Add a pause after each segment"));
+    checkSegmentPause = new QCheckBox(tr("Pause After Each Segment"));
     inputSegmentPause = new QSpinBox;
     inputSegmentPause->setSuffix(" " + tr("sec"));
     inputSegmentPause->setRange(1, 600);
     inputSegmentPause->setAlignment(Qt::AlignRight);
     inputSegmentPause->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
 
-    groupCutting = new QGroupBox(tr("Cutting parameters"));
+    groupCutting = new QGroupBox(tr("Cutting Parameters"));
     auto* cuttingLayout = new QVBoxLayout(groupCutting);
     addHeading(cuttingLayout, labelSpeed);
     cuttingLayout->addWidget(inputSpeed);
@@ -339,7 +343,6 @@ void FormPassesStone::updateBacklashControls() {
     checkWireBacklash->setEnabled(BACKLASH_SUPPORTED);
     const bool enabled = BACKLASH_SUPPORTED && par.cutParam.wire_backlash_ena;
     inputWireBacklash->setEnabled(enabled);
-    labelWireBacklash->setEnabled(enabled);
     labelBacklashStatus->setVisible(!BACKLASH_SUPPORTED);
 }
 
@@ -505,10 +508,6 @@ void FormPassesStone::createButtons() {
     btn11 = new QPushButton;
     btnGenerate = new QPushButton(tr("Generate"));
     btnGenerate->setStatusTip(tr("Generate G-code"));
-    btnGenerate->setStyleSheet(QStringLiteral(
-        "QPushButton { background: #e6a439; color: #263544; font-weight: bold; }"
-        "QPushButton:pressed { background: #c88b28; }"
-        "QPushButton:disabled { background: #d3d5d8; color: #7a7f84; }"));
     btnHelp = new QPushButton(tr("Help"));
     btnHelp->setStatusTip(tr("Open Help") + "   F1");
     btnHelp->setShortcut(QKeySequence::HelpContents);
@@ -551,7 +550,6 @@ void FormPassesStone::setFontPointSize(int pointSize) {
     for (QPushButton* button : buttons)
         setSize(button, pointSize);
     setSize(labelTitle, pointSize + 6);
-    setSize(inputSpeed, pointSize + 4);
     setSize(labelBacklashStatus, std::max(8, pointSize - 2));
 
     // Use font-relative dimensions rather than fixed pixel widths.
@@ -562,6 +560,5 @@ void FormPassesStone::setFontPointSize(int pointSize) {
         spin->setMinimumHeight(height * 2);
     }
     inputSegmentPause->setMinimumHeight(height * 2);
-    inputSpeed->setMinimumHeight(QFontMetrics(inputSpeed->font()).height() * 2);
     gridPasses->setHorizontalSpacing(height);
 }
