@@ -4,7 +4,6 @@
 
 #include <QDebug>
 #include <QList>
-#include <QCoreApplication>
 
 //#include "program_param.h"
 
@@ -21,7 +20,7 @@ PultWidget::PultWidget(QWidget *parent) :
 
     gridMain = new QGridLayout;
 
-    auto *title = new QLabel("<h1>" + QCoreApplication::translate("FormPult", "Pult") + "</h1>");
+    auto *title = new QLabel("<h1>" + tr("Pult") + "</h1>");
     gridMain->addWidget(title, 0, 0, Qt::AlignHCenter | Qt::AlignTop);
     gridMain->addLayout(gridControl, 1, 0, Qt::AlignTop | Qt::AlignHCenter);
     gridMain->addLayout(gridView, 0, 1, 2, 1, Qt::AlignTop | Qt::AlignRight);
