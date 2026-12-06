@@ -15,10 +15,7 @@ FormPult::FormPult(ProgramParam& par, QWidget *parent) :
 
 //    setFontPointSize(14);
 
-    QLabel* labelTitle = new QLabel(R"(<h1>)" + tr("Pult") + R"(</h1>)");
-
     mainLayout = new QVBoxLayout;
-    mainLayout->addWidget(labelTitle, 0, Qt::AlignCenter);
     mainLayout->addWidget(pultWidget);
     mainLayout->addLayout(gridButtons);
 

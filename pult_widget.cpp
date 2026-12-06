@@ -4,6 +4,7 @@
 
 #include <QDebug>
 #include <QList>
+#include <QCoreApplication>
 
 //#include "program_param.h"
 
@@ -19,8 +20,12 @@ PultWidget::PultWidget(QWidget *parent) :
 //    setFontPointSize(14);
 
     gridMain = new QGridLayout;
-    gridMain->addLayout(gridControl, 0, 0, Qt::AlignTop | Qt::AlignHCenter);
-    gridMain->addLayout(gridView, 0, 1, Qt::AlignTop | Qt::AlignRight);
+
+    auto *title = new QLabel("<h1>" + QCoreApplication::translate("FormPult", "Pult") + "</h1>");
+    gridMain->addWidget(title, 0, 0, Qt::AlignHCenter | Qt::AlignTop);
+    gridMain->addLayout(gridControl, 1, 0, Qt::AlignTop | Qt::AlignHCenter);
+    gridMain->addLayout(gridView, 0, 1, 2, 1, Qt::AlignTop | Qt::AlignRight);
+    gridMain->setRowStretch(1, 1);
 
     this->setLayout(gridMain);
 
@@ -509,7 +514,7 @@ void PultWidget::createView() {
     // Layout
     gridView = new QGridLayout;
 
-    gridView->addWidget(labelMotor, 0, 0, 1, 5, Qt::AlignHCenter);
+    // gridView->addWidget(labelMotor, 0, 0, 1, 5, Qt::AlignHCenter);
     gridView->addWidget(labelMM, 1, 1, Qt::AlignHCenter);
     gridView->addWidget(labelSteps, 1, 4, Qt::AlignHCenter);
 
