@@ -353,6 +353,7 @@ void PultWidget::createView() {
         setMotorView(i, 0);
 
     // Limit Switches
+#ifdef STONE
     labelPWR = new QLabel(tr("Power loss"), this);
     labelWB  = new QLabel(tr("Wire break"), this);
     labelFB  = new QLabel(tr("Feed blocked"), this); // External stop signal for STONE version
@@ -360,6 +361,23 @@ void PultWidget::createView() {
     labelREV = new QLabel(tr("Reverse limit"), this);
     labelFWD = new QLabel(tr("Forward limit"), this);
     labelTO  = new QLabel(tr("Short circuit timeout"), this);
+#else
+    labelPWR = new QLabel("PWR", this);
+    labelWB  = new QLabel("WB", this);
+    labelFB  = new QLabel("FB", this);
+    labelALM = new QLabel("ALM", this);
+    labelREV = new QLabel("REV", this);
+    labelFWD = new QLabel("FWD", this);
+    labelTO  = new QLabel("TO", this);
+
+    labelPWR->setToolTip(tr("Power loss"));
+    labelWB->setToolTip(tr("Wire break"));
+    labelFB->setToolTip(tr("Feed blocked"));
+    labelALM->setToolTip(tr("Alarm"));
+    labelREV->setToolTip(tr("Reverse limit"));
+    labelFWD->setToolTip(tr("Forward limit"));
+    labelTO->setToolTip(tr("Short circuit timeout"));
+#endif
 
     ledLabels = {
         labelTO, labelFB, labelPWR, labelALM,
@@ -381,12 +399,16 @@ void PultWidget::createView() {
     // gridLS->setHorizontalSpacing(10);
     // gridLS->setVerticalSpacing(8);
 
-    int row = 0;
-
+    int index = 0;
     auto addStatus = [&](LedIndicator* led, QLabel* label) {
-        gridLS->addWidget(led, row, 0, Qt::AlignCenter);
-        gridLS->addWidget(label, row, 1, Qt::AlignLeft);
-        ++row;
+#ifdef STONE
+        gridLS->addWidget(led, index, 0, Qt::AlignCenter);
+        gridLS->addWidget(label, index, 1, Qt::AlignLeft);
+#else
+        gridLS->addWidget(label, 0, index, Qt::AlignCenter);
+        gridLS->addWidget(led,   1, index, Qt::AlignCenter);
+#endif
+        ++index;
     };
 
     addStatus(ledPWR, labelPWR);
@@ -841,14 +863,23 @@ void PultWidget::setFontPointSize(int pointSize) {
     for (QLabel* lbl: posLabelsSmall)
         setFontPointSize(lbl, pointSize * 0.8);
 
-    for (QLabel* o: ledLabels)
+    for (QLabel* o: ledLabels) {
+#ifdef STONE
         setFontPointSize(o, pointSize * 1.3);
+#else
+        setFontPointSize(o, pointSize);
+#endif
+    }
 
     for (LedIndicator* led : {
              ledPWR, ledWB, ledFB, ledALM,
              ledREV, ledFWD, ledTO
          }) {
+#ifdef STONE
         setFontPointSize(led, pointSize * 1.3);
+#else
+        setFontPointSize(led, pointSize);
+#endif
     }
 
     for (QLabel* o: adcLabels)

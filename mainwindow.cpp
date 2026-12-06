@@ -16,6 +16,45 @@
 
 using namespace std;
 
+namespace {
+
+// Each form supplies its own minimum size. Hidden forms must not enlarge Home.
+class MainPageStack final : public QStackedWidget {
+public:
+    MainPageStack() {
+        connect(this, &QStackedWidget::currentChanged, this, [this] { updateGeometry(); });
+    }
+
+    QSize sizeHint() const override {
+        return currentWidget() ? currentWidget()->sizeHint() : QStackedWidget::sizeHint();
+    }
+
+    QSize minimumSizeHint() const override {
+        if (const QWidget *page = currentWidget())
+            return page->minimumSizeHint().expandedTo(page->minimumSize());
+        return QStackedWidget::minimumSizeHint();
+    }
+};
+
+// A larger page may have expanded the window before Home became active.
+void fitHomeWindow(QMainWindow *window) {
+    if (!window->isVisible() || window->isMinimized() || !window->screen())
+        return;
+
+    window->layout()->activate();
+    if (window->isFullScreen()) {
+        window->resize(window->screen()->geometry().size());
+        return;
+    }
+
+    const QSize available = window->screen()->availableGeometry().size();
+    if (window->frameGeometry().width() > available.width() ||
+        window->frameGeometry().height() > available.height())
+        window->showMaximized();
+}
+
+} // namespace
+
 int MainWindow::cnt = 0;
 
 MainWindow::MainWindow(QWidget *parent) :
@@ -146,7 +185,7 @@ MainWindow::MainWindow(QWidget *parent) :
 
     updateFontPointSize();
 
-    m_stackedWidget = new QStackedWidget;
+    m_stackedWidget = new MainPageStack;
 
     m_stackedWidget->addWidget(m_formHome);
     m_stackedWidget->addWidget(m_formContour);
@@ -169,6 +208,12 @@ MainWindow::MainWindow(QWidget *parent) :
 //    setLayout(layout);
 
     this->setCentralWidget(m_stackedWidget);
+    connect(m_stackedWidget, &QStackedWidget::currentChanged, this, [this] {
+        QTimer::singleShot(0, this, [this] {
+            if (m_stackedWidget->currentWidget() == m_formHome)
+                fitHomeWindow(this);
+        });
+    });
 
 //    for (auto s: QStyleFactory::keys()) {
 //        qDebug() << s;
@@ -436,6 +481,8 @@ void MainWindow::keyPressEvent(QKeyEvent *event)
     setWindowState(isFullScreen() ? Qt::WindowNoState : Qt::WindowFullScreen);
 
     QTimer::singleShot(500, this, [this]() {
+        if (m_stackedWidget->currentWidget() == m_formHome)
+            fitHomeWindow(this);
         if (windowState() == Qt::WindowNoState) {
             const QRect area = screen()->availableGeometry();
             const QRect frame = frameGeometry();
