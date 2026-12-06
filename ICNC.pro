@@ -55,6 +55,7 @@ DEFINES += QT_DEPRECATED_WARNINGS
 #QT += charts
 
 SOURCES += \
+    about_dialog.cpp \
     aux_items.cpp \
     center_widget.cpp \
     checkbox_delegate.cpp \
@@ -135,6 +136,7 @@ SOURCES += \
     xml_ext.cpp
 
 HEADERS += \
+    about_dialog.h \
     amp.h \
     aux_items.h \
     center_widget.h \
@@ -229,3 +231,5 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 
 DISTFILES += \
     icnc_ru.qm
+
+RESOURCES += cnc3_notices.qrc

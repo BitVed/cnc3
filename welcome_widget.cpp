@@ -6,7 +6,7 @@
 #include <QGridLayout>
 #include <QGroupBox>
 #include <QLabel>
-#include <QMessageBox>
+#include "about_dialog.h"
 #include <QVBoxLayout>
 
 WelcomeWidget::WelcomeWidget(QWidget *parent) : QWidget(parent) {
@@ -67,23 +67,6 @@ void WelcomeWidget::showVersions(const QString &mcu, const QString &fpga) {
 }
 
 void WelcomeWidget::showAbout() {
-#ifdef STONE
-    const QString CNC_PROGRAM_TYPE = " (" + QCoreApplication::translate("FormHome", "stone edition") + ")";
-#else
-    const QString CNC_PROGRAM_TYPE = "";
-#endif
-
-    const QString PROGRAM_NAME =    QCoreApplication::translate("FormHome", "Desktop app ver.") + " " + APP_VER + CNC_PROGRAM_TYPE + "<br>" +
-                    QCoreApplication::translate("FormHome", "built on") + " " + __DATE__ + " " + __TIME__;
-
-    QMessageBox msgBox(this);
-
-    msgBox.setText(
-        PROGRAM_NAME + "<br><br>" +
-        QCoreApplication::translate("FormHome", "Company") + ":<br>" + QCoreApplication::translate("FormHome", "OOO NPP Meatec") + "<br><a href='https://meatec.ru/'>meatec.ru</a><br><br>" +
-        QCoreApplication::translate("FormHome", "Email") + ":<br>" + "<a href='mailto:support@meatec.ru'>support@meatec.ru</a><br><br>" +
-        QCoreApplication::translate("FormHome", "Author") + ":<br>" + QCoreApplication::translate("FormHome", "Mikhail Menshikov")
-    );
-
-    msgBox.exec();
+    AboutDialog dialog(this);
+    dialog.exec();
 }
