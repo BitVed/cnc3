@@ -9,7 +9,7 @@
 #include "aux_items.h"
 
 SlotsWidget::SlotsWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), par(par) {
-    labelTitle = new QLabel(R"(<h1>)" + tr("Slots") + R"(<br></h1>)");
+    labelTitle = new QLabel(R"(<h1>)" + tr("Slots") + R"(</h1>)");
     labelWireD = new QLabel(tr("Wire Diameter"));
     labelDepth = new QLabel(tr("Slot Depth") + ", " + tr("signed value"));
     labelStep = new QLabel(tr("Part Thickness") + ", " + tr("signed value"));
@@ -104,52 +104,44 @@ SlotsWidget::SlotsWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), 
     btnGen = new QPushButton(tr("Generate"));
     btnGen->setStatusTip(tr("Generate contour"));
 
-    //
-    QGridLayout* grid = new QGridLayout;    
-    grid->addWidget(labelTitle, 0, 0, 1, 2, Qt::AlignHCenter | Qt::AlignBottom);
+    auto *geometryGroup = new QGroupBox(tr("Geometry"));
+    auto *geometry = new QGridLayout(geometryGroup);
+    geometry->addWidget(labelWireD, 0, 0);
+    geometry->addWidget(fnumWireD, 0, 1);
+    geometry->addWidget(labelDepth, 1, 0);
+    geometry->addWidget(fnumDepth, 1, 1);
+    geometry->addWidget(labelStep, 2, 0);
+    geometry->addWidget(fnumStep, 2, 1);
+    geometry->addWidget(labelSlotsNum, 3, 0);
+    geometry->addWidget(numSlotsNum, 3, 1);
+    geometry->addWidget(groupAxis, 4, 0, 1, 2, Qt::AlignLeft);
 
-    grid->addWidget(labelWireD, 1, 0);
-    grid->addWidget(fnumWireD, 1, 1);
+    auto *cutGroup = new QGroupBox(tr("Cut settings"));
+    auto *cut = new QGridLayout(cutGroup);
+    cut->addWidget(labelSpeed, 0, 0);
+    cut->addWidget(fnumSpeed, 0, 1);
+    cut->addWidget(labelRollVel, 1, 0);
+    cut->addWidget(numRollVel, 1, 1);
+    cut->addWidget(labelIdleSpeed, 2, 0);
+    cut->addWidget(fnumIdleSpeed, 2, 1);
+    cut->addWidget(labelIdleRollVel, 3, 0);
+    cut->addWidget(numIdleRollVel, 3, 1);
+    cut->addWidget(checkPause, 4, 0);
+    cut->addWidget(numPause, 4, 1, Qt::AlignLeft);
 
-    grid->addWidget(labelDepth, 2, 0);
-    grid->addWidget(fnumDepth, 2, 1);
+    auto *actions = new QHBoxLayout;
+    actions->addWidget(btnReset);
+    actions->addWidget(btnUndo);
+    actions->addStretch();
+    actions->addWidget(btnGen);
 
-    grid->addWidget(labelStep, 3, 0);
-    grid->addWidget(fnumStep, 3, 1);
-
-    grid->addWidget(labelSlotsNum, 4, 0);
-    grid->addWidget(numSlotsNum, 4, 1);
-
-    grid->addWidget(labelSpeed, 5, 0);
-    grid->addWidget(fnumSpeed, 5, 1);
-
-    grid->addWidget(labelRollVel, 6, 0);
-    grid->addWidget(numRollVel, 6, 1);
-
-    grid->addWidget(labelIdleSpeed, 7, 0);
-    grid->addWidget(fnumIdleSpeed, 7, 1);
-
-    grid->addWidget(labelIdleRollVel, 8, 0);
-    grid->addWidget(numIdleRollVel, 8, 1);
-
-    grid->addWidget(checkPause, 9, 0);
-    grid->addWidget(numPause, 9, 1);
-
-    grid->addWidget(groupAxis, 10, 1);
-
-    grid->addWidget(btnReset, 11, 0, Qt::AlignLeft | Qt::AlignBottom);
-    grid->addWidget(btnGen, 11, 1, Qt::AlignRight | Qt::AlignBottom);
-
-    grid->addWidget(btnUndo, 12, 0, Qt::AlignLeft | Qt::AlignBottom);
-
-    QGridLayout* gridCentral = new QGridLayout;
-    gridCentral->addLayout(grid, 0, 0, Qt::AlignTop | Qt::AlignLeft);
-    gridCentral->addWidget(new QFrame, 0, 1);
-    gridCentral->addWidget(new QFrame, 1, 0, 1, 2);
-
-    QVBoxLayout* mainLayout = new QVBoxLayout;
-    mainLayout->addLayout(gridCentral);
-    this->setLayout(mainLayout);
+    auto *layout = new QGridLayout(this);
+    layout->addWidget(labelTitle, 0, 0, 1, 2, Qt::AlignLeft);
+    layout->addWidget(geometryGroup, 1, 0, Qt::AlignTop);
+    layout->addWidget(cutGroup, 1, 1, Qt::AlignTop);
+    layout->addLayout(actions, 2, 0, 1, 2);
+    layout->setColumnStretch(2, 1);
+    layout->setRowStretch(3, 1);
 
     connect(btnUndo, &QPushButton::clicked, this, &SlotsWidget::onUndo);
     connect(btnReset, &QPushButton::clicked, this, &SlotsWidget::onReset);
@@ -166,7 +158,7 @@ SlotsWidget::SlotsWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), 
         fnumWireD, fnumStep, fnumDepth, fnumSpeed, fnumIdleSpeed,
         numSlotsNum, numRollVel, numIdleRollVel, numPause,
         checkPause,
-        groupAxis,
+        geometryGroup, cutGroup, groupAxis,
         radioX, radioY,
         btnReset, btnUndo, btnGen
     };

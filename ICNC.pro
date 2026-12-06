@@ -95,6 +95,7 @@ SOURCES += \
     code_editor.cpp \
     cnc_program.cpp \
     form_home.cpp \
+    welcome_widget.cpp \
     my_app.cpp \
     my_lib.cpp \
     my_types.cpp \
@@ -173,6 +174,7 @@ HEADERS += \
     cnc_program.h \
     code_editor.h \
     form_home.h \
+    welcome_widget.h \
     my_app.h \
     my_lib.h \
     program_param.h \

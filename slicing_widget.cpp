@@ -10,7 +10,7 @@
 #include "my_lib.h"
 
 SlicingWidget::SlicingWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), par(par) {
-    labelTitle = new QLabel(R"(<h1>)" + tr("Slicing") + R"(<br></h1>)");
+    labelTitle = new QLabel(R"(<h1>)" + tr("Slicing") + R"(</h1>)");
     labelWireD = new QLabel(tr("Wire Diameter"));
     labelWidth = new QLabel(tr("Stock Width"));
     labelSpacing = new QLabel(tr("Clearance"));
@@ -116,49 +116,46 @@ SlicingWidget::SlicingWidget(ProgramParam& par, QWidget *parent) : QWidget(paren
     btnGen = new QPushButton(tr("Generate"));
     btnGen->setStatusTip(tr("Generate contour"));
 
-    //
-    QGridLayout* grid = new QGridLayout;
-    grid->addWidget(labelTitle, 0, 0, 1, 2, Qt::AlignHCenter | Qt::AlignBottom);
-    grid->addWidget(labelWireD, 1, 0);
-    grid->addWidget(fnumWireD, 1, 1);
-    grid->addWidget(labelWidth, 2, 0);
-    grid->addWidget(fnumWidth, 2, 1);
-    grid->addWidget(labelSpacing, 3, 0);
-    grid->addWidget(fnumSpacing, 3, 1);
-    grid->addWidget(labelStep, 4, 0);
-    grid->addWidget(fnumStep, 4, 1);
-    grid->addWidget(labelStepNum, 5, 0);
-    grid->addWidget(numSlicesNum, 5, 1);
+    auto *geometryGroup = new QGroupBox(tr("Geometry"));
+    auto *geometry = new QGridLayout(geometryGroup);
+    geometry->addWidget(labelWireD, 0, 0);
+    geometry->addWidget(fnumWireD, 0, 1);
+    geometry->addWidget(labelWidth, 1, 0);
+    geometry->addWidget(fnumWidth, 1, 1);
+    geometry->addWidget(labelSpacing, 2, 0);
+    geometry->addWidget(fnumSpacing, 2, 1);
+    geometry->addWidget(labelStep, 3, 0);
+    geometry->addWidget(fnumStep, 3, 1);
+    geometry->addWidget(labelStepNum, 4, 0);
+    geometry->addWidget(numSlicesNum, 4, 1);
 
-    grid->addWidget(groupProfile, 6, 1);
-    grid->addWidget(labelSpeedAvg, 7, 0);
-    grid->addWidget(fnumSpeedAvg, 7, 1);
-    grid->addWidget(labelSpeedSections, 8, 0);
-    grid->addWidget(numSpeedSections, 8, 1);
+    auto *choices = new QHBoxLayout;
+    choices->addWidget(groupProfile);
+    choices->addWidget(groupAxis, 0, Qt::AlignTop);
+    geometry->addLayout(choices, 5, 0, 1, 2);
 
-    grid->addWidget(checkPause, 9, 0);
-    grid->addWidget(numPause, 9, 1);
+    auto *cutGroup = new QGroupBox(tr("Cut settings"));
+    auto *cut = new QGridLayout(cutGroup);
+    cut->addWidget(labelSpeedAvg, 0, 0);
+    cut->addWidget(fnumSpeedAvg, 0, 1);
+    cut->addWidget(labelSpeedSections, 1, 0);
+    cut->addWidget(numSpeedSections, 1, 1);
+    cut->addWidget(checkPause, 2, 0);
+    cut->addWidget(numPause, 2, 1, Qt::AlignLeft);
 
-    grid->addWidget(groupAxis, 10, 1);
-    grid->addWidget(btnReset, 11, 0, Qt::AlignLeft | Qt::AlignBottom);
-    grid->addWidget(btnGen, 11, 1, Qt::AlignRight | Qt::AlignBottom);
-    grid->addWidget(btnUndo, 12, 0, Qt::AlignLeft | Qt::AlignBottom);
+    auto *actions = new QHBoxLayout;
+    actions->addWidget(btnReset);
+    actions->addWidget(btnUndo);
+    actions->addStretch();
+    actions->addWidget(btnGen);
 
-    //
-//    QWidget* widgetInside = new QWidget(this);
-//    widgetInside->setLayout(grid);
-
-    QGridLayout* gridCentral = new QGridLayout;
-    gridCentral->addLayout(grid, 0, 0, Qt::AlignTop | Qt::AlignLeft);
-    gridCentral->addWidget(new QFrame, 0, 1);
-    gridCentral->addWidget(new QFrame, 1, 0, 1, 2);
-
-//    QWidget* widgetCentral = new QWidget(this);
-//    widgetCentral->setLayout(gridCentral);
-
-    QVBoxLayout* mainLayout = new QVBoxLayout;
-    mainLayout->addLayout(gridCentral);
-    this->setLayout(mainLayout);
+    auto *layout = new QGridLayout(this);
+    layout->addWidget(labelTitle, 0, 0, 1, 2, Qt::AlignLeft);
+    layout->addWidget(geometryGroup, 1, 0, Qt::AlignTop);
+    layout->addWidget(cutGroup, 1, 1, Qt::AlignTop);
+    layout->addLayout(actions, 2, 0, 1, 2);
+    layout->setColumnStretch(2, 1);
+    layout->setRowStretch(3, 1);
 
     connect(radioRect, &QRadioButton::clicked, this, [&]() {
         labelSpeedSections->setEnabled(false);
@@ -187,7 +184,7 @@ SlicingWidget::SlicingWidget(ProgramParam& par, QWidget *parent) : QWidget(paren
         labelTitle, labelWireD, labelWidth, labelSpacing, labelStep, labelStepNum, labelSpeedSections, labelSpeedAvg,
         fnumWireD, fnumWidth, fnumSpacing, fnumStep, fnumSpeedAvg,
         numSlicesNum, numSpeedSections, numPause,
-        groupProfile,
+        geometryGroup, cutGroup, groupProfile,
         radioRect, radioCircle,
         checkPause,
         groupAxis,

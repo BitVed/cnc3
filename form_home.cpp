@@ -5,6 +5,7 @@
 #include <QScrollArea>
 
 #include "form_home.h"
+#include "welcome_widget.h"
 #include "aux_items.h"
 #include "cnc.h"
 #include "debug.h"
@@ -24,77 +25,32 @@ FormHome::FormHome(ProgramParam& par, QWidget *parent) : QWidget(parent), par(pa
     treeApps->setAutoFillBackground(true);
     treeApps->setColumnCount(1);
 
-    itemWelcome = new QTreeWidgetItem(treeApps);
-    itemWelcome->setText(0, tr("Welcome"));
-    treeApps->addTopLevelItem(itemWelcome);
-
-    itemSlicing = new QTreeWidgetItem(treeApps);
-    itemSlicing->setText(0, tr("Slicing"));
-    treeApps->addTopLevelItem(itemSlicing);
-
-    itemComb = new QTreeWidgetItem(treeApps);
-    itemComb->setText(0, tr("Slots"));
-    treeApps->addTopLevelItem(itemComb);
-
-#ifndef STONE
-    itemUVSizing = new QTreeWidgetItem(treeApps);
-    itemUVSizing->setText(0, tr("Tapered Cutting"));
-    treeApps->addTopLevelItem(itemUVSizing);
-#else
-    itemUVSizing = nullptr;
-#endif
-
-    itemWelcome->setSelected(true);
-
-    // Welcome widget
-    widgetWelcome = new QWidget;
-
-    txtWelcome = new QTextEdit;
-    txtWelcome->setEnabled(false);
-    txtWelcome->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-
-    labelAbout = new QLabel(R"(<a href='http://example.com' style='color: black'>)" + tr("About") + R"(</a>)");
-    QHBoxLayout* hbox = new QHBoxLayout;
-    hbox->addStretch(0);
-    hbox->addWidget(labelAbout);
-
-    QVBoxLayout* vbox = new QVBoxLayout;
-    vbox->addWidget(txtWelcome);
-    vbox->addLayout(hbox);
-
-    widgetWelcome->setLayout(vbox);
-#ifdef DARK_GUI_THEME
-    txtWelcome->setTextColor(Qt::magenta);
-#endif
-
-    widgetSlicing = new SlicingWidget(par, this);
-    widgetSlicing->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-
-    widgetComb = new SlotsWidget(par, this);
-    widgetComb->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-
-    widgetUVSizing = new UVSizingWidget(par, this);
-    widgetUVSizing->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Expanding);
-
     stackedWidget = new QStackedWidget;
-    stackedWidget->addWidget(widgetWelcome);
-    stackedWidget->addWidget(widgetSlicing);
-    stackedWidget->addWidget(widgetComb);
-    stackedWidget->addWidget(widgetUVSizing);
+    auto addPage = [this](const QString &name, QWidget *page) {
+        auto *item = new QTreeWidgetItem(treeApps);
+        item->setText(0, name);
 
-    stackedWidget->setCurrentWidget(widgetWelcome);
+        auto *scroll = new QScrollArea;
+        scroll->setFrameShape(QFrame::NoFrame);
+        scroll->setWidgetResizable(true);
+        scroll->setWidget(page);
+        stackedWidget->addWidget(scroll);
+    };
+
+    widgetWelcome = new WelcomeWidget;
+    widgetSlicing = new SlicingWidget(par, this);
+    widgetComb = new SlotsWidget(par, this);
+    addPage(tr("Welcome"), widgetWelcome);
+    addPage(tr("Slicing"), widgetSlicing);
+    addPage(tr("Slots"), widgetComb);
+#ifndef STONE
+    widgetUVSizing = new UVSizingWidget(par, this);
+    addPage(tr("Tapered Cutting"), widgetUVSizing);
+    connect(widgetUVSizing, &UVSizingWidget::clicked, this, [this]() { emit editPageClicked(true); });
+#endif
 
     hboxApps->addWidget(treeApps);
-//    hboxApps->addWidget(stackedWidget);
-
-    auto *pagesScroll = new QScrollArea;
-    pagesScroll->setWidgetResizable(true);
-    pagesScroll->setFrameShape(QFrame::NoFrame);
-    pagesScroll->setWidget(stackedWidget);
-
-    hboxApps->addWidget(pagesScroll, 1);
-
-
+    hboxApps->addWidget(stackedWidget, 1);
     hboxApps->setStretch(0, 2);
     hboxApps->setStretch(1, 12);
 
@@ -104,56 +60,17 @@ FormHome::FormHome(ProgramParam& par, QWidget *parent) : QWidget(parent), par(pa
 
     this->setLayout(mainLayout);
 
-    //    treeBook->itemAt(0,0)->setBackgroundColor(0, Qt::blue);
-    connect(treeApps, &QTreeWidget::itemClicked, this, &FormHome::onItemClicked);
-    connect(treeApps, &QTreeWidget::itemActivated, this, &FormHome::onItemClicked);
-
-    connect(widgetSlicing, &SlicingWidget::clicked, this, [&]()     { emit editPageClicked(true); /*emit runPageClicked(false);*/ });
-    connect(widgetComb, &SlotsWidget::clicked, this, [&]()          { emit editPageClicked(true); /*emit runPageClicked(false);*/ });
-    connect(widgetUVSizing, &UVSizingWidget::clicked, this, [&]()   { emit editPageClicked(true); });
-
-    connect(labelAbout, &QLabel::linkActivated, this, [&](const QString& /*link*/) {
-#ifdef STONE
-    const QString CNC_PROGRAM_TYPE = " (" + tr("stone edition") + ")";
-#else
-    const QString CNC_PROGRAM_TYPE = "";
-#endif
-
-        const QString PROGRAM_NAME =    tr("Desktop app ver.") + " " + APP_VER + CNC_PROGRAM_TYPE + "<br>" +
-                                        tr("built on") + " " + __DATE__ + " " + __TIME__;
-
-        QMessageBox msgBox(this);
-
-        msgBox.setText(
-            PROGRAM_NAME + "<br><br>" +
-            tr("Company") + ":<br>" + tr("OOO NPP Meatec") + "<br><a href='https://meatec.ru/'>meatec.ru</a><br><br>" +
-            tr("Email") + ":<br>" + "<a href='mailto:support@meatec.ru'>support@meatec.ru</a><br><br>" +            
-            tr("Author") + ":<br>" + tr("Mikhail Menshikov")
-        );
-
-        msgBox.exec();
+    connect(treeApps, &QTreeWidget::currentItemChanged, this, [this](QTreeWidgetItem *item) {
+        if (item)
+            stackedWidget->setCurrentIndex(treeApps->indexOfTopLevelItem(item));
     });
-}
-
-void FormHome::onItemClicked(QTreeWidgetItem *item, int) {
-    if (item == itemWelcome) {
-        stackedWidget->setCurrentWidget(widgetWelcome);
-    }
-    else if (item == itemSlicing) {
-        stackedWidget->setCurrentWidget(widgetSlicing);
-    }
-    else if (item == itemComb) {
-        stackedWidget->setCurrentWidget(widgetComb);
-    }
-    else if (itemUVSizing && item == itemUVSizing) {
-        stackedWidget->setCurrentWidget(widgetUVSizing);
-    }
+    connect(widgetSlicing, &SlicingWidget::clicked, this, [this]() { emit editPageClicked(true); });
+    connect(widgetComb, &SlotsWidget::clicked, this, [this]() { emit editPageClicked(true); });
+    moveToWelcomeWidget();
 }
 
 void FormHome::moveToWelcomeWidget() {
-    stackedWidget->setCurrentWidget(widgetWelcome);
-    treeApps->clearSelection();
-    itemWelcome->setSelected(true);
+    treeApps->setCurrentItem(treeApps->topLevelItem(0));
 }
 
 FormHome::~FormHome() {}
@@ -322,9 +239,9 @@ void FormHome::connectCnc(bool reset) {
 
     if (attempt_cnt > CONNECTION_ATTEMPTS) {
         if (par.cnc.isOpen())
-            showNoConnection();
+            widgetWelcome->setConnectionStatus(tr("Error") + ": " + tr("No connection. Check conection between computer and CNC board"));
         else
-            showComNotFound();
+            widgetWelcome->setConnectionStatus(tr("Error") + ": " + tr("Serial port is not found"));
 
         return;
     }
@@ -332,7 +249,7 @@ void FormHome::connectCnc(bool reset) {
     par.cncConnected = false;
     par.cnc.reconnect();
 
-    showConnecting(attempt_cnt);
+    widgetWelcome->setConnectionStatus(tr("Connecting") + "... " + tr("Attempt") + " " + QString::number(attempt_cnt));
     qDebug() << "Connecting... Attempt " + QString::number(attempt_cnt);
 
     attempt_cnt++;
@@ -361,66 +278,7 @@ void FormHome::connectCnc(bool reset) {
     }
 
     par.cncConnected = true;
-    showVersion(mcu_ver, fpga_ver);
-}
-
-void FormHome::showConnecting(int attempt) {
-#ifdef DARK_GUI_THEME
-    const QString color = R"(LightGray)";
-#else
-    const QString color = R"(gray)";
-#endif
-
-    QString s = R"(<p><font color=)" + color + R"(>)" + tr("Connecting") + "... " + tr("Attempt") + " " + QString::number(attempt) + R"(</font></p>)";
-    QString info = info_header + R"(<p style="text-align:center;"><h3>)" + s + R"(</h3></p>)";
-    txtWelcome->setHtml(info);
-}
-
-void FormHome::showComNotFound() {
-#ifdef DARK_GUI_THEME
-    const QString errColor = R"(yellow)";
-    const QString color = R"(LightYellow)";
-#else
-    const QString errColor = R"(red)";
-    const QString color = R"(DarkGray)";
-#endif
-
-    QString s = R"(<p><font color=)" + errColor + R"(>)" + tr("Error") + ": " +
-            R"(</font><i><font color=)" + color + R"(>)" +
-                tr("Serial port is not found") +
-            R"(</font></i></p>)";
-    QString info = info_header + R"(<p style="text-align:right;">)" + s + R"(</p>)";
-    txtWelcome->setHtml(info);
-}
-
-void FormHome::showNoConnection() {
-#ifdef DARK_GUI_THEME
-    const QString errColor = R"(yellow)";
-    const QString color = R"(LightYellow)";
-#else
-    const QString errColor = R"(red)";
-    const QString color = R"(red)";
-#endif
-
-    QString s = R"(<p><font color=)" + errColor + R"(>)" + tr("Error") + ": " +
-            R"(</font><i><font color=)" + color + R"(>)" +
-                tr("No connection. Check conection between computer and CNC board") +
-            R"(</font></i></p>)";
-    QString info = info_header + R"(<p style="text-align:right;">)" + s + R"(</p>)";
-    txtWelcome->setHtml(info);
-}
-
-void FormHome::showVersion(const std::string &mcu, const std::string &fpga) {
-#ifdef DARK_GUI_THEME
-    QString info = info_header +
-            R"(<font color=white><p style="text-align:center;"><h3>)" + QString(mcu.c_str()) + R"(</h3></p></font>)" +
-            R"(<font color=white><p style="text-align:center;"><h3>)" + QString(fpga.c_str()) + R"(</h3></p></font>)";
-#else
-    QString info = info_header +
-            R"(<font color=black><p style="text-align:center;"><h3>)" + QString(mcu.c_str()) + R"(</h3></p></font>)" +
-            R"(<font color=black><p style="text-align:center;"><h3>)" + QString(fpga.c_str()) + R"(</h3></p></font>)";
-#endif
-    txtWelcome->setHtml(info);
+    widgetWelcome->showVersions(QString::fromStdString(mcu_ver), QString::fromStdString(fpga_ver));
 }
 
 void FormHome::setFontPointSize(int pointSize) {
@@ -435,16 +293,10 @@ void FormHome::setFontPointSize(int pointSize) {
     font.setPointSize(pointSize);
     treeApps->setFont(font);
 
-    itemWelcome->setFont(0, font);
-    itemSlicing->setFont(0, font);
-    itemComb->setFont(0, font);
-    if (itemUVSizing) itemUVSizing->setFont(0, font);
-
+    widgetWelcome->setFont(font);
     widgetSlicing->setFontPointSize(pointSize);
     widgetComb->setFontPointSize(pointSize);
+#ifndef STONE
     widgetUVSizing->setFontPointSize(pointSize);
-
-    font = labelAbout->font();
-    font.setPointSize(pointSize);
-    labelAbout->setFont(font);
+#endif
 }
