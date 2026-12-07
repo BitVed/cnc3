@@ -81,7 +81,7 @@ QString FormEdit::getFileName() const {
 
 void FormEdit::createButtons() {
     btnHome = new QPushButton(tr("Home"));
-    btnHome->setStatusTip(tr("Go to the Home panel") + "   Alt+H");
+    btnHome->setStatusTip(tr("Open Home") + "   Alt+H");
     btnHome->setShortcut(QKeySequence("Alt+H"));
 
     btnNew = new QPushButton(tr("New"));
@@ -108,7 +108,7 @@ void FormEdit::createButtons() {
     btnPlay = new QPushButton;
     btnPlay->setEnabled(false);
 
-    btnContour = new QPushButton(tr("to Contour"));
+    btnContour = new QPushButton(tr("To contour"));
     btnContour->setStatusTip(tr("Convert a G-code file into a contour"));
 //    btnContour->setEnabled(false);
 
@@ -125,7 +125,7 @@ void FormEdit::createButtons() {
     btn11->setEnabled(false);
 
     btnRun = new QPushButton(tr("Run"));
-    btnRun->setStatusTip(tr("Open Work panel") + "   Ctrl+R");
+    btnRun->setStatusTip(tr("Open Run") + "   Ctrl+R");
     btnRun->setShortcut(QKeySequence("Ctrl+R"));
 
     btnHelp = new QPushButton(tr("Help"));
@@ -229,7 +229,7 @@ void FormEdit::on_btnOpen_clicked() {
         QFile file(par.gcodeDir + "/" + par.gcodeFileName);
 
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
-            QMessageBox::critical(this, tr("G-code Editor: Open file error"), file.errorString());
+            QMessageBox::critical(this, tr("Could not open G-code file"), file.errorString());
         else {
             QTextCodec* codec = QTextCodec::codecForName("Windows-1251");
             par.gcodeText = codec->toUnicode(file.readAll());
@@ -252,7 +252,7 @@ void FormEdit::on_btnSave_clicked() {
         QFile file(par.gcodeDir + "/" + par.gcodeFileName);
 
         if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
-            QMessageBox::critical(this, tr("G-code Editor: Save file error"), file.errorString());
+            QMessageBox::critical(this, tr("Could not save G-code file"), file.errorString());
         else {
             par.gcodeText = txtEditor->toPlainText();
 

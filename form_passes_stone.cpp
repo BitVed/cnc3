@@ -206,12 +206,12 @@ void FormPassesStone::createPasses() {
     finishingLayout->addStretch(1);
 
     // Third column: feed and segment pause.
-    labelSpeed = new QLabel(tr("Feed Rate"));
+    labelSpeed = new QLabel(tr("Feed rate"));
     inputSpeed = makeDoubleSpin(0.1, 18, 1, 0.1, " " + tr("mm/min"));
     labelSpeed->setBuddy(inputSpeed);
     checkSegmentPause = new QCheckBox(tr("Pause After Each Segment"));
     inputSegmentPause = new QSpinBox;
-    inputSegmentPause->setSuffix(" " + tr("sec"));
+    inputSegmentPause->setSuffix(" " + tr("s"));
     inputSegmentPause->setRange(1, 600);
     inputSegmentPause->setAlignment(Qt::AlignRight);
     inputSegmentPause->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
@@ -487,7 +487,7 @@ void FormPassesStone::on_btnSaveAs_clicked() {
 
 void FormPassesStone::createButtons() {
     btnBack = new QPushButton(tr("Back"));
-    btnBack->setStatusTip(tr("Return to Contour editor") + "   Alt+Left");
+    btnBack->setStatusTip(tr("Return to the contour editor") + "   Alt+Left");
     btnBack->setShortcut(QKeySequence::Back);
     btnOpen = new QPushButton(tr("Open"));
     btnOpen->setStatusTip(tr("Open cutting settings from file") + "   Ctrl+O");
@@ -498,7 +498,7 @@ void FormPassesStone::createButtons() {
     btnSaveAs = new QPushButton(tr("Save as"));
     btnSaveAs->setStatusTip(tr("Save cutting settings into a new file"));
     btnDefault = new QPushButton(tr("Default"));
-    btnDefault->setStatusTip(tr("Set default values"));
+    btnDefault->setStatusTip(tr("Restore defaults"));
     btn5 = new QPushButton;
     btn6 = new QPushButton;
     btn7 = new QPushButton;

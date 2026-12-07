@@ -1,5 +1,5 @@
-#ifndef PROGRAMPARAM_H
-#define PROGRAMPARAM_H
+#ifndef PROGRAM_PARAM_H
+#define PROGRAM_PARAM_H
 
 #include <cstdint>
 #include <QString>
@@ -84,11 +84,11 @@ public:
 };
 
 // Application language
-enum class InterfaceLanguage : uint8_t { ENGLISH, RUSSIAN, END };
+enum class InterfaceLanguage : uint8_t { ENGLISH, GERMAN, RUSSIAN, END };
 
 class ProgramParam {
-    static constexpr const char* org = "Meatec";
-    static constexpr const char* app = "CncPrototype3";
+    static constexpr const char* org = "Ageltech";
+    static constexpr const char* app = "Ageltech CNC";
 
 public:
     static InterfaceLanguage lang;
@@ -229,4 +229,4 @@ public:
     bool loadSlices(snake_t& comb);
 };
 
-#endif // PROGRAMPARAM_H
+#endif // PROGRAM_PARAM_H

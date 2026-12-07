@@ -34,7 +34,7 @@
     3.1.1.4 Added special pult for stone cutting with speed control. AI review
 */
 
-//#define STONE
+#define STONE
 //#define TEST_PANEL
 #ifndef STONE
     #define SHOW_ENCODERS

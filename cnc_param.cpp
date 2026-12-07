@@ -1,6 +1,12 @@
 #include "cnc_param.h"
 #include <cmath>
 
+#include "cnc_context.h"
+
+namespace {
+    const double defaultHighThreshold = std::round(cnc_adc_volt_t::maxVolt(0));
+}
+
 using namespace  std;
 
 uint16_t CncParam::inputLevel = DEFAULT_INPUT_LEVEL;
@@ -20,7 +26,8 @@ bool CncParam::encXY = false;
 
 bool CncParam::fb_ena = false;
 unsigned CncParam::rb_attempts = DEFAULT_RB_ATTEMPTS;
-double CncParam::low_thld[2] = {0, 0}, CncParam::high_thld[2] = {200, 200}, CncParam::rb_to = DEFAULT_RB_TO, CncParam::rb_len = DEFAULT_RB_LEN, CncParam::rb_speed = DEFAULT_RB_SPEED;
+double CncParam::low_thld[2] = {0, 0}, CncParam::high_thld[2] = {defaultHighThreshold, defaultHighThreshold};
+double CncParam::rb_to = DEFAULT_RB_TO, CncParam::rb_len = DEFAULT_RB_LEN, CncParam::rb_speed = DEFAULT_RB_SPEED;
 double CncParam::fb_acc = DEFAULT_ACC, CncParam::fb_dec = DEFAULT_DEC;
 
 bool CncParam::acc_ena = false;
@@ -79,7 +86,7 @@ void CncParam::reset() {
     fb_ena = false;
     rb_attempts = DEFAULT_RB_ATTEMPTS;
     low_thld[0] = low_thld[1] = 0;
-    high_thld[0] = high_thld[1] = 200;
+    high_thld[0] = high_thld[1] = defaultHighThreshold;
     rb_to = DEFAULT_RB_TO;
     rb_len = DEFAULT_RB_LEN;
     rb_speed = DEFAULT_RB_SPEED;

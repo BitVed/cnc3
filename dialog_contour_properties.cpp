@@ -28,7 +28,7 @@ ContourPropDialog::ContourPropDialog(const ContourPair* const pair, size_t ctr_n
     gridDesc->addWidget(labelClosedValue, 1, 3, Qt::AlignLeft);
 
     radioMain = new QRadioButton(tr("Main"));
-    radioCutline = new QRadioButton(tr("Cutline"));
+    radioCutline = new QRadioButton(tr("Lead-in/out"));
 
     QVBoxLayout* vboxGroup = new QVBoxLayout;
     vboxGroup->addWidget(radioMain);

@@ -1,1000 +1,435 @@
 #include "form_settings.h"
-#include <cstdint>
-#include <QToolTip>
+
+#include <QCheckBox>
+#include <QComboBox>
+#include <QFormLayout>
+#include <QGridLayout>
+#include <QGroupBox>
+#include <QLabel>
+#include <QPushButton>
 #include <QScrollArea>
+#include <QSpinBox>
+#include <QTabWidget>
+#include <QVBoxLayout>
+#include <algorithm>
+#include <cmath>
 
-#include "program_param.h"
+namespace {
+QDoubleSpinBox *decimalField(double minimum, double maximum, int decimals, double step,
+                             const QString &unit = {}) {
+    auto *field = new QDoubleSpinBox;
+    field->setDecimals(decimals);
+    field->setRange(minimum, maximum);
+    field->setSingleStep(step);
+    if (!unit.isEmpty())
+        field->setSuffix(" " + unit);
+    return field;
+}
 
-// todo: message view
+QDoubleSpinBox *accelerationField() {
+    auto *field = decimalField(1, 300, 0, 10, QStringLiteral("µm/s²"));
+    field->setAccelerated(true);
+    field->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
+    return field;
+}
+
+QScrollArea *scrollPage(QWidget *page) {
+    auto *area = new QScrollArea;
+    area->setFrameShape(QFrame::NoFrame);
+    area->setWidgetResizable(true);
+    area->setWidget(page);
+    return area;
+}
+}
+
 FormSettings::FormSettings(ProgramParam& par, QWidget *parent) : QWidget(parent), par(par) {
-    this->setObjectName(tr("CNC Settings"));
-    createSettingsWidget();
-    createButtons();
-
-    QScrollArea* scrollArea = new QScrollArea;
-    scrollArea->setWidget(widgetSettings);
-    scrollArea->setAlignment(Qt::AlignTop | Qt::AlignHCenter);
-    scrollArea->setVerticalScrollBarPolicy(Qt::ScrollBarPolicy::ScrollBarAlwaysOn);
-
-    mainLayout = new QVBoxLayout;
-    mainLayout->addWidget(scrollArea, Qt::AlignTop | Qt::AlignHCenter);
-    mainLayout->addLayout(gridButtons);
-
-    this->setLayout(mainLayout);
+    setObjectName(tr("Settings"));
+    auto *layout = new QVBoxLayout(this);
+#ifdef STONE
+    layout->addWidget(scrollPage(createMachinePage()), 1);
+#else
+    auto *tabs = new QTabWidget;
+    tabs->addTab(scrollPage(createMachinePage()), tr("Machine"));
+    tabs->addTab(scrollPage(createFeedbackPage()), tr("Gap feedback"));
+    layout->addWidget(tabs, 1);
+#endif
+    layout->addLayout(createButtons());
+    init();
 }
 
-QGroupBox* FormSettings::groupLabelNum(QLabel* label, QDoubleSpinBox* num) {
-    QGroupBox* group = new QGroupBox;
-    label->setBuddy(num);
-    group->setLayout(new QHBoxLayout);
-    group->layout()->addWidget(label);
-    group->layout()->addWidget(num);
-    return group;
-}
-
-QGroupBox* FormSettings::groupLabelNum(QLabel* label, QSpinBox* num, QComboBox* combo) {
-    QGroupBox* group = new QGroupBox;
-    label->setBuddy(num);
-    group->setLayout(new QHBoxLayout);
-    group->layout()->addWidget(label);
-    group->layout()->addWidget(num);
-    group->layout()->addWidget(combo);
-    return group;
-}
-
-QGroupBox* FormSettings::groupLabelCombo(QLabel* label, QComboBox* combo) {
-    QGroupBox* group = new QGroupBox;
-    label->setBuddy(combo);
-    group->setLayout(new QHBoxLayout);
-    group->layout()->addWidget(label);
-    group->layout()->addWidget(combo);
-    return group;
-}
-
-void FormSettings::createSettingsWidget() {
-    widgetSettings = new QWidget;
-    gridSettings = new QGridLayout;
-
-    labelTitle = new QLabel("<h3>" + tr("Application settings") + "</h3>");
-    labelCNC = new QLabel("<h3>" + tr("CNC parameters") + "</h3>");
-//    labelTitle->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-
-    labelLanguage = new QLabel("Language: ");
-
+QWidget *FormSettings::createMachinePage() {
+    auto *page = new QWidget;
+    auto *columns = new QGridLayout(page);
+    columns->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    auto *general = new QGroupBox(tr("General"));
+    auto *form = new QFormLayout(general);
     comboLanguage = new QComboBox;
-    comboLanguage->addItem("English");
-    comboLanguage->addItem("Русский");
+    comboLanguage->addItem(QStringLiteral("English"), int(InterfaceLanguage::ENGLISH));
+    comboLanguage->addItem(QStringLiteral("Русский"), int(InterfaceLanguage::RUSSIAN));
+    comboLanguage->addItem(QStringLiteral("Deutsch"), int(InterfaceLanguage::GERMAN));
+    form->addRow(tr("Language"), comboLanguage);
 
-//    checkReverseX = new QCheckBox(tr("Reverse plot axis X"));
-//    checkReverseY = new QCheckBox(tr("Reverse plot axis Y"));
-//    checkSwapXY = new QCheckBox(tr("Swap plot axes X, Y"));
-//    checkShowXY = new QCheckBox(tr("Show plot axes names"));
-
-    labelInputLevel = new QLabel(tr("Input Levels, bits") + ": ");
     numInputLevel = new QSpinBox;
+    numInputLevel->setRange(0, UINT16_MAX);
     numInputLevel->setDisplayIntegerBase(16);
     numInputLevel->setPrefix("0x");
-    numInputLevel->setRange(0, INT32_MAX);
-
     comboInputLevel = new QComboBox;
-    comboInputLevel->addItem(tr(""));
-    comboInputLevel->addItem(tr("Type 1")); // EDM
-    comboInputLevel->addItem(tr("Type 2")); // Stone
-    comboInputLevel->addItem(tr("Debug"));
+    comboInputLevel->addItem(tr("Custom"), -1);
+    comboInputLevel->addItem(tr("Type 1"), int(CncParam::INPUT_LEVEL_EDM));
+    comboInputLevel->addItem(tr("Type 2"), int(CncParam::INPUT_LEVEL_STONE));
+    comboInputLevel->addItem(tr("Debug"), int(CncParam::INPUT_LEVEL_DEBUG));
+    auto *inputs = new QHBoxLayout;
+    inputs->addWidget(numInputLevel);
+    inputs->addWidget(comboInputLevel);
+    form->addRow(tr("Input polarity"), inputs);
 
-    checkReverseMotorX = new QCheckBox(tr("Reverse motor X"));
-    checkReverseMotorY = new QCheckBox(tr("Reverse motor Y"));
-    checkSwapMotorXY = new QCheckBox(tr("Swap motors X and Y"));
+    connect(comboLanguage, &QComboBox::activated, this, [this](int index) {
+        auto language = static_cast<InterfaceLanguage>(comboLanguage->itemData(index).toInt());
+        ProgramParam::saveInterfaceLanguage(language);
+        emit showWarning(tr("Language selection takes effect after restarting the application."));
+    });
+    connect(comboInputLevel, &QComboBox::activated, this, [this](int index) {
+        int mask = comboInputLevel->itemData(index).toInt();
+        if (mask >= 0)
+            numInputLevel->setValue(mask);
+        else
+            numInputLevel->setFocus();
+    });
+    connect(numInputLevel, &QSpinBox::valueChanged, this, [this](int mask) {
+        comboInputLevel->setCurrentIndex(std::max(0, comboInputLevel->findData(mask)));
+    });
 
-    QFrame* hLine[3];
-    for (size_t i = 0; i < sizeof(hLine)/sizeof(hLine[0]); i++) {
-        hLine[i] = new QFrame;
-        hLine[i]->setFrameShape(QFrame::HLine);
-        hLine[i]->setFrameShadow(QFrame::Sunken);
-        hLine[i]->setLineWidth(3);
-    }
-
-#ifndef STONE
-    checkStepDirEnable = new QCheckBox(tr("Use servomotors"));    
-
-    checkReverseMotorU = new QCheckBox(tr("Reverse motor U"));
-    checkReverseMotorV = new QCheckBox(tr("Reverse motor V"));    
-    checkSwapMotorUV = new QCheckBox(tr("Swap motors U and V"));
-
-    groupEnc = new QGroupBox(tr("Use linear encoders for X, Y axes"));
-    groupEnc->setCheckable(true);
-
-    checkReverseEncX = new QCheckBox(tr("Reverse Encoder X"));
-    checkReverseEncY = new QCheckBox(tr("Reverse Encoder Y"));
-
-    QGridLayout* gridEnc = new QGridLayout;
-    gridEnc->addWidget(checkReverseEncX, 0, 0);
-    gridEnc->addWidget(checkReverseEncY, 1, 0);
-
-    groupEnc->setLayout(gridEnc);
-
-    // Feedback acceleration
-    labelFbAcc = new QLabel(tr("Acceleration per 100V") + ":");
-    fnumFbAcc = new QDoubleSpinBox;
-    fnumFbAcc->setRange(1, 300);
-    fnumFbAcc->setSuffix(" " + tr("um/sec2")); // per 100 V
-    fnumFbAcc->setDecimals(0);
-    fnumFbAcc->setSingleStep(10);
-    fnumFbAcc->setAccelerated(true);
-    fnumFbAcc->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
-    labelFbDec = new QLabel(tr("Deceleration per 100V") + ":");
-    fnumFbDec = new QDoubleSpinBox;
-    fnumFbDec->setRange(1, 300);
-    fnumFbDec->setSuffix(" " + tr("um/sec2")); // per 100 V
-    fnumFbDec->setDecimals(0);
-    fnumFbDec->setSingleStep(10);
-    fnumFbDec->setAccelerated(true);
-    fnumFbDec->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
-    // Feedback
-    groupFeedback = new QGroupBox(tr("Feedback enable"));
-    groupFeedback->setCheckable(true);
-
-    int thld_max = static_cast<int>( round(cnc_adc_volt_t::maxVolt(0)) );
-
-    labelHighThld = new QLabel(tr("High threshold (High Voltage)"));
-    numHighThld = new QSpinBox;
-    labelHighThld->setBuddy(numHighThld);
-    numHighThld->setRange(0, thld_max);
-    numHighThld->setSuffix(" " + tr("V"));
-
-    labelLowThld = new QLabel(tr("Low threshold (High Voltage)"));
-    numLowThld = new QSpinBox;
-    labelLowThld->setBuddy(numLowThld);
-    numLowThld->setRange(0, thld_max);
-    numLowThld->setSuffix(" " + tr("V"));
-
-    labelHighThld2 = new QLabel(tr("High threshold (Low High Voltage)"));
-    numHighThld2 = new QSpinBox;
-    labelHighThld2->setBuddy(numHighThld2);
-    numHighThld2->setRange(0, thld_max);
-    numHighThld2->setSuffix(" " + tr("V"));
-
-    labelLowThld2 = new QLabel(tr("Low threshold (Low High Voltage)"));
-    numLowThld2 = new QSpinBox;
-    labelLowThld2->setBuddy(numLowThld2);
-    numLowThld2->setRange(0, thld_max);
-    numLowThld2->setSuffix(" " + tr("V"));
-
-    labelRbTimeout = new QLabel(tr("Rollback timeout"));
-    numRbTimeout = new QSpinBox;
-    labelRbTimeout->setBuddy(numRbTimeout);
-    numRbTimeout->setRange(10, 60);
-    numRbTimeout->setSuffix(" " + tr("sec"));
-
-    labelRbLength = new QLabel(tr("Rollback distance"));
-    fnumRbLength = new QDoubleSpinBox;
-    labelRbLength->setBuddy(fnumRbLength);
-    fnumRbLength->setRange(0.100, 0.500);
-    fnumRbLength->setSuffix(" " + tr("mm"));
-    fnumRbLength->setDecimals(3);
-    fnumRbLength->setSingleStep(0.01);
-
-    labelRbSpeed = new QLabel(tr("Rollback speed"));
-    fnumRbSpeed = new QDoubleSpinBox;
-    labelRbSpeed->setBuddy(fnumRbSpeed);
-    fnumRbSpeed->setRange(0.1, 2);
-    fnumRbSpeed->setSuffix(" " + tr("mm/min"));
-    fnumRbSpeed->setDecimals(1);
-    fnumRbSpeed->setSingleStep(0.1);
-
-    labelRbAttempts = new QLabel(tr("Rollback attempts"));
-    numRbAttempts = new QSpinBox;
-    labelRbAttempts->setBuddy(numRbAttempts);
-    numRbAttempts->setRange(1, 5);
-
-    QGridLayout* gridFeedback = new QGridLayout;
-    gridFeedback->addWidget(labelHighThld, 0, 0);
-    gridFeedback->addWidget(numHighThld, 0, 1);
-    gridFeedback->addWidget(labelLowThld, 1, 0);
-    gridFeedback->addWidget(numLowThld, 1, 1);
-
-    gridFeedback->addWidget(labelHighThld2, 2, 0);
-    gridFeedback->addWidget(numHighThld2, 2, 1);
-    gridFeedback->addWidget(labelLowThld2, 3, 0);
-    gridFeedback->addWidget(numLowThld2, 3, 1);
-
-    gridFeedback->addWidget(labelRbTimeout, 4, 0);
-    gridFeedback->addWidget(numRbTimeout, 4, 1);
-    gridFeedback->addWidget(labelRbLength, 5, 0);
-    gridFeedback->addWidget(fnumRbLength, 5, 1);
-    gridFeedback->addWidget(labelRbSpeed, 6, 0);
-    gridFeedback->addWidget(fnumRbSpeed, 6, 1);
-    gridFeedback->addWidget(labelRbAttempts, 7, 0);
-    gridFeedback->addWidget(numRbAttempts, 7, 1);
-
-    gridFeedback->addWidget(labelFbAcc, 8, 0);
-    gridFeedback->addWidget(fnumFbAcc, 8, 1);
-    gridFeedback->addWidget(labelFbDec, 9, 0);
-    gridFeedback->addWidget(fnumFbDec, 9, 1);
-
-    groupFeedback->setLayout(gridFeedback);
-#endif
-
-    // Acceleration
-    groupAcc = new QGroupBox(tr("Acceleration enable"));
-    groupAcc->setCheckable(true);
-
-    labelAcc = new QLabel(tr("Acceleration") + ":");
-    fnumAcc = new QDoubleSpinBox;
-    fnumAcc->setRange(1, 300);
-    fnumAcc->setSuffix(" " + tr("um/sec2"));
-    fnumAcc->setDecimals(0);
-    fnumAcc->setSingleStep(10);
-    fnumAcc->setAccelerated(true);
-    fnumAcc->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
-    labelDec = new QLabel(tr("Deceleration") + ":");
-    fnumDec = new QDoubleSpinBox;
-    fnumDec->setRange(1, 300);
-    fnumDec->setSuffix(" " + tr("um/sec2"));
-    fnumDec->setDecimals(0);
-    fnumDec->setSingleStep(10);
-    fnumDec->setAccelerated(true);
-    fnumDec->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
-
-    QGridLayout* gridAcc = new QGridLayout;
-
-    gridAcc->addWidget(labelAcc, 0, 0);
-    gridAcc->addWidget(fnumAcc, 0, 1);
-    gridAcc->addWidget(labelDec, 1, 0);
-    gridAcc->addWidget(fnumDec, 1, 1);
-
-    groupAcc->setLayout(gridAcc);
-
-    //    
-    fnumStep = new QDoubleSpinBox;
-    labelStep = new QLabel(tr("Calculation step") + ": ");
-    labelStep->setBuddy(fnumStep);
-    fnumStep->setRange(0.001, 1.0);
-    // todo: bind range with scale
-    fnumStep->setSingleStep(0.001);
-    fnumStep->setDecimals(3);
-    fnumStep->setSuffix(" " + tr("mm"));
-#ifdef STONE
-    fnumStep->setEnabled(false);
-#endif
-
-    labelX = new QLabel("X: ");
-    labelY = new QLabel("Y: ");
-
-    labelPrecision = new QLabel(tr("Precision (steps/mm)"));
-    labelMotor = new QLabel(tr("Motor"));
-
-    fnumScaleX = new QDoubleSpinBox;
-    labelX->setBuddy(fnumScaleX);
-    fnumScaleX->setRange(1, 1000000);
-    fnumScaleX->setDecimals(0);
-#ifdef STONE
-    fnumScaleX->setEnabled(false);
-#endif
-
-    fnumScaleY = new QDoubleSpinBox;
-    labelY->setBuddy(fnumScaleY);
-    fnumScaleY->setRange(1, 1000000);
-    fnumScaleY->setDecimals(0);
-#ifdef STONE
-    fnumScaleY->setEnabled(false);
-#endif
-
-#ifndef STONE
-    labelU = new QLabel("U: ");
-    labelV = new QLabel("V: ");
-    labelEncX = new QLabel("X: ");
-    labelEncY = new QLabel("Y: ");
-
-    labelEncoder = new QLabel(tr("Encoder"));
-
-    fnumScaleU = new QDoubleSpinBox;
-    labelU->setBuddy(fnumScaleU);
-    fnumScaleU->setRange(1, 1000000);
-    fnumScaleU->setDecimals(0);
-
-    fnumScaleV = new QDoubleSpinBox;
-    labelV->setBuddy(fnumScaleV);
-    fnumScaleV->setRange(1, 1000000);
-    fnumScaleV->setDecimals(0);
-
-    fnumScaleEncX = new QDoubleSpinBox;
-    labelEncX->setBuddy(fnumScaleEncX);
-    fnumScaleEncX->setRange(1, 1000);
-    fnumScaleEncX->setDecimals(0);
-
-    fnumScaleEncY = new QDoubleSpinBox;
-    labelEncY->setBuddy(fnumScaleEncY);
-    fnumScaleEncY->setRange(1, 1000);
-    fnumScaleEncY->setDecimals(0);
-#endif
-
-    checks = {
-//        checkShowXY,
-        checkReverseMotorX, checkReverseMotorY, checkSwapMotorXY,
-#ifndef STONE
-        checkStepDirEnable,
-        checkReverseMotorU, checkReverseMotorV, checkSwapMotorUV,
-        checkReverseEncX, checkReverseEncY
-#endif
+    auto *axes = new QGroupBox(tr("Motor axes"));
+    auto *axisGrid = new QGridLayout(axes);
+    motorInterface = new QComboBox;
+    motorInterface->addItem(tr("Direct phase drive"), false);
+    motorInterface->addItem(tr("STEP/DIR drive"), true);
+    axisGrid->addWidget(new QLabel(tr("Motor interface")), 0, 0, 1, 2);
+    axisGrid->addWidget(motorInterface, 0, 2);
+    axisGrid->addWidget(new QLabel(tr("Scale (steps/mm)")), 1, 2);
+    axisGrid->addWidget(new QLabel(tr("Axis")), 1, 0);
+    axisGrid->addWidget(new QLabel(tr("Reverse")), 1, 1);
+    auto addDirection = [this, axisGrid](int row, const QString &axis) {
+        axisGrid->addWidget(new QLabel(axis), row, 0);
+        auto *reverse = new QCheckBox;
+        reverse->setAccessibleName(tr("Reverse motor %1").arg(axis));
+        axisGrid->addWidget(reverse, row, 1);
+        connect(reverse, &QCheckBox::clicked, this, &FormSettings::saveDirections);
+        return reverse;
     };
-
+    checkReverseMotorX = addDirection(2, "X");
+    checkReverseMotorY = addDirection(3, "Y");
+    auto *swap = new QHBoxLayout;
+    checkSwapMotorXY = new QCheckBox(tr("Swap X/Y"));
+    swap->addWidget(checkSwapMotorXY);
+    connect(checkSwapMotorXY, &QCheckBox::clicked, this, &FormSettings::saveDirections);
+    auto addScale = [axisGrid](int row) {
+        auto *field = decimalField(CncParam::SCALE_MIN, CncParam::SCALE_MAX, 0, 1);
+        axisGrid->addWidget(field, row, 2);
+        return field;
+    };
+    fnumScaleX = addScale(2);
+    fnumScaleY = addScale(3);
 #ifndef STONE
-    scaleNums = {fnumScaleX, fnumScaleY, fnumScaleU, fnumScaleV, fnumScaleEncX, fnumScaleEncY};
-#else
-    scaleNums = {fnumScaleX, fnumScaleY};
+    checkReverseMotorU = addDirection(4, "U");
+    checkReverseMotorV = addDirection(5, "V");
+    fnumScaleU = addScale(4);
+    fnumScaleV = addScale(5);
+    checkSwapMotorUV = new QCheckBox(tr("Swap U/V"));
+    swap->addWidget(checkSwapMotorUV);
+    connect(checkSwapMotorUV, &QCheckBox::clicked, this, &FormSettings::saveDirections);
 #endif
+    axisGrid->addLayout(swap, axisGrid->rowCount(), 0, 1, axisGrid->columnCount());
 
-    init();
-    setFontPointSize(16);
+    auto *motion = new QGroupBox(tr("Interpolation"));
+    auto *motionForm = new QFormLayout(motion);
+    fnumStep = decimalField(CncParam::STEP_MIN, CncParam::STEP_MAX, 3, 0.001, tr("mm"));
+    motionForm->addRow(tr("Interpolation step"), fnumStep);
+    groupAcc = new QGroupBox(tr("Acceleration control"));
+    groupAcc->setCheckable(true);
+    auto *acc = new QFormLayout(groupAcc);
+    fnumAcc = accelerationField();
+    fnumDec = accelerationField();
+    acc->addRow(tr("Acceleration"), fnumAcc);
+    acc->addRow(tr("Deceleration"), fnumDec);
 
-    gridSettings = new QGridLayout;
-
-    gridSettings->addWidget(labelTitle, 0, 1, 1, 4, Qt::AlignHCenter | Qt::AlignBottom);
-    gridSettings->addWidget(new QFrame, 1, 0, 1, 4);
-
-    gridSettings->addWidget(groupLabelCombo(labelLanguage, comboLanguage), 2, 1, 1, 2);
-//    gridSettings->addWidget(checkReverseX, 3, 1, 1, 4);
-//    gridSettings->addWidget(checkReverseY, 4, 1, 1, 4);
-//    gridSettings->addWidget(checkSwapXY, 5, 1, 1, 4);
-//    gridSettings->addWidget(checkShowXY, 6, 1, 1, 4);
-
-    gridSettings->addWidget(new QFrame, 7, 0, 1, 4);
-    gridSettings->addWidget(labelCNC, 8, 1, 1, 4, Qt::AlignHCenter | Qt::AlignBottom);
-
-    gridSettings->addWidget(groupLabelNum(labelInputLevel, numInputLevel, comboInputLevel), 9, 1, 1, 3);
-
-    gridSettings->addWidget(groupLabelNum(labelStep, fnumStep), 10, 1, 1, 2);
-
-#ifndef STONE
-    gridSettings->addWidget(checkStepDirEnable, 11, 1, 1, 4);
-#endif
-
-    gridSettings->addWidget(checkReverseMotorX, 12, 1, 1, 4);
-    gridSettings->addWidget(checkReverseMotorY, 13, 1, 1, 4);
-
-#ifndef STONE
-    gridSettings->addWidget(checkReverseMotorU, 14, 1, 1, 4);
-    gridSettings->addWidget(checkReverseMotorV, 15, 1, 1, 4);
-#endif
-
-    gridSettings->addWidget(checkSwapMotorXY, 16, 1, 1, 4);
-
-#ifndef STONE
-    gridSettings->addWidget(checkSwapMotorUV, 17, 1, 1, 4);
-
-    gridSettings->addWidget(hLine[0], 18, 1, 1, 4);
-    gridSettings->addWidget(groupEnc, 19, 1, 1, 2);
-#endif
-
-    gridSettings->addWidget(hLine[1], 20, 1, 1, 4);
-    gridSettings->addWidget(groupAcc, 21, 1, 1, 2);
-
-#ifndef STONE
-    gridSettings->addWidget(hLine[2], 22, 1, 1, 4);
-    gridSettings->addWidget(groupFeedback, 23, 1, 1, 2);
-#endif
-
-#ifndef STONE
-    gridSettings->addWidget(labelPrecision, 24, 1, 1, 4, Qt::AlignHCenter | Qt::AlignBottom);
-
-    gridSettings->addWidget(labelMotor, 25, 0);
-    gridSettings->addWidget(groupLabelNum(labelX, fnumScaleX), 25, 1, 1, 2);
-    gridSettings->addWidget(groupLabelNum(labelY, fnumScaleY), 25, 3, 1, 2);
-
-    gridSettings->addWidget(groupLabelNum(labelU, fnumScaleU), 26, 1, 1, 2);
-    gridSettings->addWidget(groupLabelNum(labelV, fnumScaleV), 26, 3, 1, 2);
-
-    gridSettings->addWidget(labelEncoder, 27, 0);
-    gridSettings->addWidget(groupLabelNum(labelEncX, fnumScaleEncX), 27, 1, 1, 2);
-    gridSettings->addWidget(groupLabelNum(labelEncY, fnumScaleEncY), 27, 3, 1, 2);
-#endif
-
-//    gridSettings->addWidget(new QFrame, 0, 3, 8, 1);
-//    gridSettings->addWidget(new QFrame, 8, 0, 1, 4);
-
-//    gridSettings->setSizeConstraint(QLayout::SetFixedSize);
-    QWidget* widgetInside = new QWidget(this);
-    widgetInside->setLayout(gridSettings);
-
-    QGridLayout* grid = new QGridLayout;
-    grid->addWidget(new QFrame, 0, 0);
-    grid->addWidget(widgetInside, 0, 1);
-    grid->addWidget(new QFrame, 0, 2);
-    grid->addWidget(new QFrame, 1, 0, 1, 3);
-
-    widgetSettings->setLayout(grid);
-
-    //
-    connect(comboLanguage, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [&](int i) {
-        switch (i) {
-        case int(InterfaceLanguage::RUSSIAN):
-            ProgramParam::saveInterfaceLanguage(InterfaceLanguage::RUSSIAN);
-            break;
-        default:
-            ProgramParam::saveInterfaceLanguage(InterfaceLanguage::ENGLISH);
-            break;
-        }
-
-        emit showWarning("Interface language will be changed after reboot");
-    });
-
-//    connect(checkSwapXY, &QCheckBox::stateChanged, [=](int state) {
-//        ProgramParam::saveSwapXY(state == Qt::Checked);
-//    });
-
-//    connect(checkReverseX, &QCheckBox::stateChanged, [=](int state) {
-//        ProgramParam::saveReverseX(state == Qt::Checked);
-//    });
-
-//    connect(checkReverseY, &QCheckBox::stateChanged, [=](int state) {
-//        ProgramParam::saveReverseY(state == Qt::Checked);
-//    });
-
-//    connect(checkShowXY, &QCheckBox::stateChanged, [=](int state) {
-//        ProgramParam::saveShowXY(state == Qt::Checked);
-//    });
-
-    connect(comboInputLevel, QOverload<int>::of(&QComboBox::currentIndexChanged), this, [&](int i) {
-        numInputLevel->blockSignals(true);
-
-        switch (i) {
-        case 1: numInputLevel->setValue(CncParam::INPUT_LEVEL_EDM); break;
-        case 2: numInputLevel->setValue(CncParam::INPUT_LEVEL_STONE); break;
-        case 3: numInputLevel->setValue(CncParam::INPUT_LEVEL_DEBUG); break;
-        }
-
-        numInputLevel->blockSignals(false);
-    });
-
-    connect(numInputLevel, QOverload<int>::of(&QSpinBox::valueChanged), this, [&](int /*value*/) {
-        selectComboInputLevel(numInputLevel->value());
-    });
-
-    connect(checkReverseMotorX, &QCheckBox::checkStateChanged, this, &FormSettings::onСheckStateChanged);
-    connect(checkReverseMotorY, &QCheckBox::checkStateChanged, this, &FormSettings::onСheckStateChanged);
-    connect(checkSwapMotorXY, &QCheckBox::checkStateChanged, this, &FormSettings::onСheckStateChanged);
-
-#ifndef STONE
-    connect(checkReverseMotorU, &QCheckBox::checkStateChanged, this, &FormSettings::onСheckStateChanged);
-    connect(checkReverseMotorV, &QCheckBox::checkStateChanged, this, &FormSettings::onСheckStateChanged);
-    connect(checkSwapMotorUV, &QCheckBox::checkStateChanged, this, &FormSettings::onСheckStateChanged);
-    connect(checkReverseEncX, &QCheckBox::checkStateChanged, this, &FormSettings::onСheckStateChanged);
-    connect(checkReverseEncY, &QCheckBox::checkStateChanged, this, &FormSettings::onСheckStateChanged);
-#endif
-
-//    connect(numHighThld, QOverload<int>::of(&QSpinBox::valueChanged), this, [&](int value) {
-//        if (value < numLowThld->value())
-//            numLowThld->setValue(value);
-//    });
-
-//    connect(numLowThld, QOverload<int>::of(&QSpinBox::valueChanged), this, [&](int value) {
-//        if (value > numHighThld->value())
-//            numHighThld->setValue(value);
-//    });
-
-    connect(fnumScaleX, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &FormSettings::onNumScaleChanged);
-    connect(fnumScaleY, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &FormSettings::onNumScaleChanged);
-//    connect(numScaleU, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &FormSettings::onNumScaleChanged);
-//    connect(numScaleV, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &FormSettings::onNumScaleChanged);
-
-//    connect(numScaleEncX, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &FormSettings::onNumScaleChanged);
-//    connect(numScaleEncY, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, &FormSettings::onNumScaleChanged);
+    auto *left = new QVBoxLayout;
+    left->addWidget(general);
+    left->addWidget(axes);
+    left->addStretch();
+    auto *right = new QVBoxLayout;
+    right->addWidget(motion);
+    right->addWidget(groupAcc);
+    groupEnc = new QGroupBox(tr("Linear encoders"));
+    groupEnc->setCheckable(true);
+    auto *enc = new QGridLayout(groupEnc);
+    enc->addWidget(new QLabel(tr("Axis")), 0, 0);
+    enc->addWidget(new QLabel(tr("Reverse")), 0, 1);
+    enc->addWidget(new QLabel(tr("Scale (steps/mm)")), 0, 2);
+    enc->addWidget(new QLabel("X"), 1, 0);
+    enc->addWidget(new QLabel("Y"), 2, 0);
+    checkReverseEncX = new QCheckBox;
+    checkReverseEncY = new QCheckBox;
+    checkReverseEncX->setAccessibleName(tr("Reverse encoder X"));
+    checkReverseEncY->setAccessibleName(tr("Reverse encoder Y"));
+    connect(checkReverseEncX, &QCheckBox::clicked, this, &FormSettings::saveDirections);
+    connect(checkReverseEncY, &QCheckBox::clicked, this, &FormSettings::saveDirections);
+    enc->addWidget(checkReverseEncX, 1, 1);
+    enc->addWidget(checkReverseEncY, 2, 1);
+    fnumScaleEncX = decimalField(CncParam::SCALE_ENC_MIN, CncParam::SCALE_ENC_MAX, 0, 1);
+    fnumScaleEncY = decimalField(CncParam::SCALE_ENC_MIN, CncParam::SCALE_ENC_MAX, 0, 1);
+    enc->addWidget(fnumScaleEncX, 1, 2);
+    enc->addWidget(fnumScaleEncY, 2, 2);
+    right->addWidget(groupEnc);
+    right->addStretch();
+    columns->addLayout(left, 0, 0);
+    columns->addLayout(right, 0, 1);
+    return page;
 }
 
+#ifndef STONE
+QWidget *FormSettings::createFeedbackPage() {
+    auto *page = new QWidget;
+    auto *layout = new QVBoxLayout(page);
+    layout->setAlignment(Qt::AlignTop | Qt::AlignLeft);
+    groupFeedback = new QGroupBox(tr("Gap feedback"));
+    groupFeedback->setCheckable(true);
+    layout->addWidget(groupFeedback);
+    auto *grid = new QGridLayout(groupFeedback);
+    grid->addWidget(new QLabel(tr("Voltage mode")), 0, 0);
+    grid->addWidget(new QLabel(tr("Low threshold")), 0, 1);
+    grid->addWidget(new QLabel(tr("High threshold")), 0, 2);
+    grid->addWidget(new QLabel(tr("High voltage")), 1, 0);
+    grid->addWidget(new QLabel(tr("Reduced voltage")), 2, 0);
+    const int maxVoltage = int(std::round(cnc_adc_volt_t::maxVolt(0)));
+    auto addVoltage = [grid, maxVoltage](int row, int column) {
+        auto *field = new QSpinBox;
+        field->setRange(0, maxVoltage);
+        field->setSuffix(" V");
+        grid->addWidget(field, row, column);
+        return field;
+    };
+    numLowThld = addVoltage(1, 1);
+    numHighThld = addVoltage(1, 2);
+    numLowThld2 = addVoltage(2, 1);
+    numHighThld2 = addVoltage(2, 2);
+    auto *retract = new QGroupBox(tr("Short-circuit retract"));
+    auto *retractForm = new QFormLayout(retract);
+    numRbTimeout = new QSpinBox;
+    numRbTimeout->setRange(10, 60);
+    numRbTimeout->setSuffix(" s");
+    fnumRbLength = decimalField(0.100, 0.500, 3, 0.01, tr("mm"));
+    fnumRbSpeed = decimalField(0.1, 2, 1, 0.1, tr("mm/min"));
+    numRbAttempts = new QSpinBox;
+    numRbAttempts->setRange(1, 5);
+    retractForm->addRow(tr("Delay"), numRbTimeout);
+    retractForm->addRow(tr("Distance"), fnumRbLength);
+    retractForm->addRow(tr("Speed"), fnumRbSpeed);
+    retractForm->addRow(tr("Attempts"), numRbAttempts);
+    grid->addWidget(retract, 3, 0, 1, 3);
+    auto *response = new QGroupBox(tr("Response per 100 V"));
+    auto *responseForm = new QFormLayout(response);
+    fnumFbAcc = accelerationField();
+    fnumFbDec = accelerationField();
+    responseForm->addRow(tr("Acceleration"), fnumFbAcc);
+    responseForm->addRow(tr("Deceleration"), fnumFbDec);
+    grid->addWidget(response, 4, 0, 1, 3);
+    return page;
+}
+
+#endif
+
 void FormSettings::init() {
-    comboLanguage->setCurrentIndex(int(ProgramParam::lang));
-//    checkShowXY->setCheckState(ProgramParam::showXY ? Qt::Checked : Qt::Unchecked);
+    comboLanguage->setCurrentIndex(comboLanguage->findData(int(ProgramParam::lang)));
+    loadMachineFields();
+}
 
-//    checkReverseX->setCheckState(ProgramParam::reverseX ? Qt::Checked : Qt::Unchecked);
-//    checkReverseY->setCheckState(ProgramParam::reverseY ? Qt::Checked : Qt::Unchecked);
-//    checkSwapXY->setCheckState(ProgramParam::swapXY ? Qt::Checked : Qt::Unchecked);
-
-    numInputLevel->setValue(int(CncParam::inputLevel));
-    selectComboInputLevel(numInputLevel->value());
-
-#ifndef STONE
-    checkStepDirEnable->setCheckState(CncParam::sdEnable ? Qt::Checked : Qt::Unchecked);
-    groupEnc->setChecked(CncParam::encXY);
-#endif
-
-    for (QCheckBox* const o: checks)
-        o->blockSignals(true);
-
-    checkReverseMotorX->setCheckState(CncParam::reverseX ? Qt::Checked : Qt::Unchecked);
-    checkReverseMotorY->setCheckState(CncParam::reverseY ? Qt::Checked : Qt::Unchecked);
-    checkSwapMotorXY->setCheckState(CncParam::swapXY ? Qt::Checked : Qt::Unchecked);
-
-#ifndef STONE
-    checkReverseMotorU->setCheckState(CncParam::reverseU ? Qt::Checked : Qt::Unchecked);
-    checkReverseMotorV->setCheckState(CncParam::reverseV ? Qt::Checked : Qt::Unchecked);
-    checkSwapMotorUV->setCheckState(CncParam::swapUV ? Qt::Checked : Qt::Unchecked);
-    checkReverseEncX->setCheckState(CncParam::reverseEncX ? Qt::Checked : Qt::Unchecked);
-    checkReverseEncY->setCheckState(CncParam::reverseEncY ? Qt::Checked : Qt::Unchecked);
-#endif
-
-    onСheckStateChanged(Qt::CheckState::Unchecked);
-
-    for (QCheckBox* const o: checks)
-        o->blockSignals(false);
-
-#ifndef STONE
-    groupFeedback->setChecked(CncParam::fb_ena);
-
-    numHighThld->setValue(round(CncParam::high_thld[0]));
-    numLowThld->setValue(round(CncParam::low_thld[0]));
-    numHighThld2->setValue(round(CncParam::high_thld[1]));
-    numLowThld2->setValue(round(CncParam::low_thld[1]));
-
-    numRbTimeout->setValue(round(CncParam::rb_to));
-    numRbAttempts->setValue(CncParam::rb_attempts);
-    fnumRbLength->setValue(CncParam::rb_len);
-    fnumRbSpeed->setValue(CncParam::rb_speed);
-
-    fnumFbAcc->setValue(CncParam::fb_acc);
-    fnumFbDec->setValue(CncParam::fb_dec);
-#endif
-
+void FormSettings::loadMachineFields() {
+    numInputLevel->setValue(CncParam::inputLevel);
+    comboInputLevel->setCurrentIndex(std::max(0, comboInputLevel->findData(int(CncParam::inputLevel))));
+    checkReverseMotorX->setChecked(CncParam::reverseX);
+    checkReverseMotorY->setChecked(CncParam::reverseY);
+    checkSwapMotorXY->setChecked(CncParam::swapXY);
     groupAcc->setChecked(CncParam::acc_ena);
     fnumAcc->setValue(CncParam::acc);
     fnumDec->setValue(CncParam::dec);
-
-    fnumStep->setValue(CncParam::step);
-
-    for (QDoubleSpinBox* const o: scaleNums)
-        o->blockSignals(true);
-
+    motorInterface->setCurrentIndex(motorInterface->findData(CncParam::sdEnable));
+    checkReverseEncX->setChecked(CncParam::reverseEncX);
+    checkReverseEncY->setChecked(CncParam::reverseEncY);
+    groupEnc->setChecked(CncParam::encXY);
     fnumScaleX->setValue(CncParam::scaleX);
     fnumScaleY->setValue(CncParam::scaleY);
-#ifndef STONE
-    fnumScaleU->setValue(CncParam::scaleU);
-    fnumScaleV->setValue(CncParam::scaleV);
-
     fnumScaleEncX->setValue(CncParam::scaleEncX);
     fnumScaleEncY->setValue(CncParam::scaleEncY);
+#ifndef STONE
+    checkReverseMotorU->setChecked(CncParam::reverseU);
+    checkReverseMotorV->setChecked(CncParam::reverseV);
+    checkSwapMotorUV->setChecked(CncParam::swapUV);
+    fnumScaleU->setValue(CncParam::scaleU);
+    fnumScaleV->setValue(CncParam::scaleV);
+    groupFeedback->setChecked(CncParam::fb_ena);
+    numLowThld->setValue(int(std::round(CncParam::low_thld[0])));
+    numHighThld->setValue(int(std::round(CncParam::high_thld[0])));
+    numLowThld2->setValue(int(std::round(CncParam::low_thld[1])));
+    numHighThld2->setValue(int(std::round(CncParam::high_thld[1])));
+    numRbTimeout->setValue(int(std::round(CncParam::rb_to)));
+    numRbAttempts->setValue(CncParam::rb_attempts);
+    fnumRbLength->setValue(CncParam::rb_len);
+    fnumRbSpeed->setValue(CncParam::rb_speed);
+    fnumFbAcc->setValue(CncParam::fb_acc);
+    fnumFbDec->setValue(CncParam::fb_dec);
 #endif
-
-    onNumScaleChanged(0);
-
-    for (QDoubleSpinBox* const o: scaleNums)
-        o->blockSignals(false);
+    fnumStep->setValue(CncParam::step);
 }
 
 void FormSettings::reset() {
     ProgramParam::loadDefaultParam();
+    ProgramParam::saveInterfaceLanguage(ProgramParam::lang);
     init();
+    saveDirections();
 }
 
-void FormSettings::selectComboInputLevel(int bits) {
-    comboInputLevel->blockSignals(true);
-
-    switch (bits) {
-    case (CncParam::INPUT_LEVEL_EDM): comboInputLevel->setCurrentIndex(1); break;
-    case (CncParam::INPUT_LEVEL_STONE): comboInputLevel->setCurrentIndex(2); break;
-    case (CncParam::INPUT_LEVEL_DEBUG): comboInputLevel->setCurrentIndex(3); break;
-    default: comboInputLevel->setCurrentIndex(0); break;
-    }
-
-    comboInputLevel->blockSignals(false);
-}
-
-void FormSettings::onNumScaleChanged(double) {
-    double value = std::min(fnumScaleX->value(), fnumScaleY->value());
-    double step = 1.0 / value;
-
-    if (step < 0.001)
-        step = 0.001;
-
-    fnumStep->setMinimum(step);
-}
-
-void FormSettings::onСheckStateChanged(Qt::CheckState /*state*/) {
+void FormSettings::saveDirections() {
 #ifndef STONE
-    ProgramParam::saveMotorDir(
-        checkReverseMotorX->isChecked(), checkReverseMotorY->isChecked(), checkReverseMotorU->isChecked(), checkReverseMotorV->isChecked(),
-        checkSwapMotorXY->isChecked(), checkSwapMotorUV->isChecked(),
-        checkReverseEncX->isChecked(), checkReverseEncY->isChecked()
-    );
+    ProgramParam::saveMotorDir(checkReverseMotorX->isChecked(), checkReverseMotorY->isChecked(),
+                               checkReverseMotorU->isChecked(), checkReverseMotorV->isChecked(),
+                               checkSwapMotorXY->isChecked(), checkSwapMotorUV->isChecked(),
+                               checkReverseEncX->isChecked(), checkReverseEncY->isChecked());
 #else
-    ProgramParam::saveMotorDir(
-        checkReverseMotorX->isChecked(), checkReverseMotorY->isChecked(), false, false,
-        checkSwapMotorXY->isChecked(), false,
-        false, false
-    );
+    ProgramParam::saveMotorDir(checkReverseMotorX->isChecked(), checkReverseMotorY->isChecked(),
+                               CncParam::reverseU, CncParam::reverseV, checkSwapMotorXY->isChecked(), CncParam::swapUV,
+                               checkReverseEncX->isChecked(), checkReverseEncY->isChecked());
 #endif
 }
-
-FormSettings::~FormSettings() {}
 
 void FormSettings::setFontPointSize(int pointSize) {
-    QFont font;
-
-    for (QPushButton* b: buttons) {
-        font = b->font();
-        font.setPointSize(pointSize);
-        b->setFont(font);
-    }
-
-    font = labelX->font();
-    font.setPointSize(pointSize + 2);
-
-    labelTitle->setFont(font);
-    labelCNC->setFont(font);
-    labelLanguage->setFont(font);
-    labelInputLevel->setFont(font);
-    labelStep->setFont(font);
-
-    labelX->setFont(font);
-    labelY->setFont(font);
-
-    labelPrecision->setFont(font);
-    labelMotor->setFont(font);
-
-    //
-    font = comboLanguage->font();
-    font.setPointSize(pointSize + 2);
-
-    comboLanguage->setFont(font);
-    comboInputLevel->setFont(font);
-
-    //
-    font = fnumStep->font();
-    font.setPointSize(pointSize + 2);
-
-    numInputLevel->setFont(font);
-    fnumStep->setFont(font);
-
-    for (QDoubleSpinBox* const o: scaleNums)
-        o->setFont(font);
-
-    font = checkSwapMotorXY->font();
-    font.setPointSize(pointSize + 2);
-
-    for (QCheckBox* const o: checks)
-        o->setFont(font);
-
-#ifndef STONE
-    labelEncoder->setFont(font);
-    labelU->setFont(font);
-    labelV->setFont(font);
-    labelEncX->setFont(font);
-    labelEncY->setFont(font);
-
-    labelFbAcc->setFont(font);
-    labelFbDec->setFont(font);
-    fnumFbAcc->setFont(font);
-    fnumFbDec->setFont(font);
-
-    groupFeedback->setFont(font);
-    groupEnc->setFont(font);
-
-    labelHighThld->setFont(font);
-    labelLowThld->setFont(font);
-    labelHighThld2->setFont(font);
-    labelLowThld2->setFont(font);
-
-    numHighThld->setFont(font);
-    numLowThld->setFont(font);
-    numHighThld2->setFont(font);
-    numLowThld2->setFont(font);
-#endif
-
-    groupAcc->setFont(font);
-
-    labelAcc->setFont(font);
-    labelDec->setFont(font);
-    fnumAcc->setFont(font);
-    fnumDec->setFont(font);
+    QFont f = font();
+    f.setPointSize(pointSize);
+    setFont(f);
 }
 
-void FormSettings::createButtons() {
-    btnHome = new QPushButton(tr("Home"));
-    btnHome->setStatusTip(tr("Go to the Home panel") + "   Alt+H");
-    btnHome->setShortcut(QKeySequence("Alt+H"));
-
-    btnRead = new QPushButton(tr("Read"));
-    btnRead->setStatusTip(tr("Read settings from CNC"));
-
-    btnWrite = new QPushButton(tr("Write"));
-    btnWrite->setStatusTip(tr("Write settings"));
-
-    btnDefault = new QPushButton(tr("Default"));
-    btnDefault->setStatusTip(tr("Set default settings"));
-
-    btn4 = new QPushButton();
-    btn4->setEnabled(false);
-
-    btn5 = new QPushButton();
-    btn5->setEnabled(false);
-
-    btn6 = new QPushButton();
-    btn6->setEnabled(false);
-
-    btn7 = new QPushButton();
-    btn7->setEnabled(false);
-
-    btn8 = new QPushButton();
-    btn8->setEnabled(false);
-
-    btn9 = new QPushButton();
-    btn9->setEnabled(false);
-
-    btn10 = new QPushButton();
-    btn10->setEnabled(false);
-
-    btn11 = new QPushButton();
-    btn11->setEnabled(false);
-
-    btn12 = new QPushButton();
-    btn12->setEnabled(false);
-
-    btnHelp = new QPushButton(tr("Help"));
-    btnHelp->setStatusTip(tr("Open Help") + "   F1");
-    btnHelp->setShortcut(QKeySequence::HelpContents);
-
-    buttons = {btnHome, btnRead, btnWrite, btnDefault, btn4, btn5, btn6, btn7, btn8, btn9, btn10, btn11, btn12, btnHelp};
-
-    gridButtons = new QGridLayout();
-
-    gridButtons->addWidget(btnHome, 0, 0);
-    gridButtons->addWidget(btnRead, 0, 1);
-    gridButtons->addWidget(btnWrite, 0, 2);
-    gridButtons->addWidget(btnDefault, 0, 3);
-    gridButtons->addWidget(btn4, 0, 4);
-    gridButtons->addWidget(btn5, 0, 5);
-    gridButtons->addWidget(btn6, 0, 6);
-    gridButtons->addWidget(btn7, 0, 7);
-    gridButtons->addWidget(btn8, 0, 8);
-    gridButtons->addWidget(btn9, 0, 9);
-    gridButtons->addWidget(btn10, 0, 10);
-    gridButtons->addWidget(btn11, 0, 11);
-    gridButtons->addWidget(btn12, 0, 12);
-    gridButtons->addWidget(btnHelp, 0, 13);
-
-    connect(btnHome, &QPushButton::clicked, this, [&]() {
+QGridLayout *FormSettings::createButtons() {
+    auto *grid = new QGridLayout;
+    auto addButton = [grid](int column, const QString &text) {
+        auto *button = new QPushButton(text);
+        button->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Fixed);
+        grid->addWidget(button, 0, column);
+        grid->setColumnStretch(column, 1);
+        return button;
+    };
+    auto *home = addButton(0, tr("Home"));
+    home->setShortcut(QKeySequence("Alt+H"));
+    home->setStatusTip(tr("Open Home") + "   Alt+H");
+    connect(home, &QPushButton::clicked, this, [this] {
         emit showInfo(QString());
         emit homePageClicked();
     });
+    auto *read = addButton(1, tr("Read"));
+    read->setStatusTip(tr("Read settings from the controller"));
+    connect(read, &QPushButton::clicked, this, &FormSettings::readSettings);
+    auto *write = addButton(2, tr("Write"));
+    write->setStatusTip(tr("Write settings to the controller"));
+    connect(write, &QPushButton::clicked, this, &FormSettings::writeSettings);
+    auto *defaults = addButton(3, tr("Default"));
+    defaults->setStatusTip(tr("Restore default settings"));
+    connect(defaults, &QPushButton::clicked, this, &FormSettings::reset);
+    for (int column = 4; column < 13; ++column)
+        addButton(column, QString())->setEnabled(false);
+    auto *help = addButton(13, tr("Help"));
+    help->setShortcut(QKeySequence::HelpContents);
+    help->setStatusTip(tr("Open Help") + "   F1");
+    connect(help, &QPushButton::clicked, this, [this] { emit helpPageClicked("settings.html"); });
+    return grid;
+}
 
-    connect(btnRead, &QPushButton::clicked, this, [&]() {
-        uint16_t input_lvl;
-        bool sdEna, revX, revY, revU, revV, swapXY, swapUV, revEncX, revEncY, acc_ena;
-        double acc, dec;
+void FormSettings::readSettings() {
+    uint16_t mask;
+    bool sdOutput, stepDir, revX, revY, revU, revV, swapXY, swapUV, revEncX, revEncY;
+    bool accelerationEnabled, encodersEnabled;
+    double acceleration, deceleration;
+    float step, scaleX, scaleY, scaleU, scaleV, encScaleX, encScaleY;
 
-        bool OK = par.cnc.readSettings(
-                    input_lvl, sdEna, sdEna, revX, revY, revU, revV,
-                    swapXY, swapUV,
-                    revEncX, revEncY,
-                    acc_ena, acc, dec
-        );
-
-        if (OK) {
-            ProgramParam::saveInputLevel(input_lvl);
-            ProgramParam::saveStepDir(sdEna);
-            ProgramParam::saveMotorDir(revX, revY, revU, revV, swapXY, swapUV, revEncX, revEncY);
-            ProgramParam::saveAcceleration(acc_ena, acc, dec);
-
-            numInputLevel->setValue(input_lvl);
-            checkReverseMotorX->setCheckState(revX ? Qt::Checked : Qt::Unchecked);
-            checkReverseMotorY->setCheckState(revY ? Qt::Checked : Qt::Unchecked);
-            checkSwapMotorXY->setCheckState(swapXY ? Qt::Checked : Qt::Unchecked);            
+    if (!par.cnc.readSettings(mask, sdOutput, stepDir, revX, revY, revU, revV, swapXY, swapUV,
+                              revEncX, revEncY, accelerationEnabled, acceleration, deceleration)
+        || !par.cnc.readStep(step, scaleX, scaleY, scaleU, scaleV, encScaleX, encScaleY, encodersEnabled)) {
+        emit showError(tr("Could not read settings"));
+        return;
+    }
 #ifndef STONE
-            checkStepDirEnable->setCheckState(sdEna ? Qt::Checked : Qt::Unchecked);
-            checkReverseMotorU->setCheckState(revU ? Qt::Checked : Qt::Unchecked);
-            checkReverseMotorV->setCheckState(revV ? Qt::Checked : Qt::Unchecked);
-            checkSwapMotorUV->setCheckState(swapUV ? Qt::Checked : Qt::Unchecked);
-            checkReverseEncX->setCheckState(revEncX ? Qt::Checked : Qt::Unchecked);
-            checkReverseEncY->setCheckState(revEncY ? Qt::Checked : Qt::Unchecked);
+    bool feedbackEnabled;
+    uint32_t attempts;
+    double timeout, length, speed, fbAcc, fbDec;
+    // The reduced-voltage thresholds are stored on the PC and sent through G-code.
+    double low[2] = {0, CncParam::low_thld[1]};
+    double high[2] = {0, CncParam::high_thld[1]};
+    if (!par.cnc.readFeedback(feedbackEnabled, low[0], high[0], timeout, attempts, length, speed, fbAcc, fbDec)) {
+        emit showError(tr("Could not read gap feedback settings"));
+        return;
+    }
+    ProgramParam::saveFeedbackParam(feedbackEnabled, low, high, timeout, attempts, length, speed);
+    ProgramParam::saveFeedbackAcceleration(fbAcc, fbDec);
 #endif
-            groupAcc->setChecked(acc_ena);
-            fnumAcc->setValue(acc);
-            fnumDec->setValue(dec);
-        }
-        else {
-            groupAcc->setChecked(false);
-            qDebug("Read Input Levels ERROR!\n");
-        }
+    ProgramParam::saveInputLevel(mask);
+    ProgramParam::saveStepDir(stepDir);
+    ProgramParam::saveMotorDir(revX, revY, revU, revV, swapXY, swapUV, revEncX, revEncY);
+    ProgramParam::saveAcceleration(accelerationEnabled, acceleration, deceleration);
+    ProgramParam::saveStep(step, scaleX, scaleY, scaleU, scaleV, encScaleX, encScaleY, encodersEnabled);
+    loadMachineFields();
+    emit showInfo(tr("Settings read"));
+}
 
-#ifndef STONE
-        bool fbEna;
-        uint32_t rbAttempts;
-        double low_thld[2], high_thld[2], rbTimeout, rbLength, rbSpeed, fb_acc, fb_dec;
-
-        if (OK)
-            OK = par.cnc.readFeedback(fbEna, low_thld[0], high_thld[0], rbTimeout, rbAttempts, rbLength, rbSpeed, fb_acc, fb_dec);
-
-        low_thld[1] = CncParam::low_thld[1];
-        high_thld[1] = CncParam::high_thld[1];
-
-        if (OK) {            
-            ProgramParam::saveFeedbackParam(fbEna, low_thld, high_thld, rbTimeout, rbAttempts, rbLength, rbSpeed);
-            ProgramParam::saveFeedbackAcceleration(fb_acc, fb_dec);
-
-            numLowThld->blockSignals(true);
-            numHighThld->blockSignals(true);
-            numLowThld2->blockSignals(true);
-            numHighThld2->blockSignals(true);
-
-            groupFeedback->setChecked(fbEna);
-
-            numLowThld->setValue(static_cast<int>(round(low_thld[0])));
-            numHighThld->setValue(static_cast<int>(round(high_thld[0])));
-            numLowThld2->setValue(static_cast<int>(round(low_thld[1])));
-            numHighThld2->setValue(static_cast<int>(round(high_thld[1])));
-
-            numRbTimeout->setValue(rbTimeout);
-            numRbAttempts->setValue(rbAttempts);
-            fnumRbLength->setValue(rbLength);
-            fnumRbSpeed->setValue(rbSpeed);
-
-            fnumFbAcc->setValue(fb_acc);
-            fnumFbDec->setValue(fb_dec);
-
-            numLowThld->blockSignals(false);
-            numHighThld->blockSignals(false);
-            numLowThld2->blockSignals(false);
-            numHighThld2->blockSignals(false);
-        } else {
-            groupFeedback->setChecked(false);
-        }
-
-        float step;
-        bool encXY;
-        float scaleX, scaleY, scaleU, scaleV, scaleEncX, scaleEncY;
-
-        if (OK)
-            OK = par.cnc.readStep(step, scaleX, scaleY, scaleU, scaleV, scaleEncX, scaleEncY, encXY);
-
-        if (OK) {
-            ProgramParam::saveStep(step, scaleX, scaleY, scaleU, scaleV, scaleEncX, scaleEncY, encXY);
-            fnumStep->setValue(step);
-            fnumScaleX->setValue(scaleX);
-            fnumScaleY->setValue(scaleY);
-            fnumScaleU->setValue(scaleU);
-            fnumScaleV->setValue(scaleV);
-            fnumScaleEncX->setValue(scaleEncX);
-            fnumScaleEncY->setValue(scaleEncY);
-            groupEnc->setChecked(encXY);
-        }
-#endif
-
-        if (OK)
-            emit showInfo("Read OK");
-        else
-            emit showError("Read ERROR!");
-    });
-
-    connect(btnWrite, &QPushButton::clicked, this, [&]() {
-        uint16_t input_lvl = static_cast<uint16_t>(numInputLevel->value() & 0xFFFF);
-        bool revX = checkReverseMotorX->isChecked();
-        bool revY = checkReverseMotorY->isChecked();
-        bool swapXY = checkSwapMotorXY->isChecked();
-
-#ifndef STONE
-        bool encXY = groupEnc->isChecked();
-        bool sd_oe = checkStepDirEnable->isChecked();
-        bool revU = checkReverseMotorU->isChecked();
-        bool revV = checkReverseMotorV->isChecked();
-        bool swapUV = checkSwapMotorUV->isChecked();
-        bool revEncX = groupEnc->isChecked() && checkReverseEncX->isChecked();
-        bool revEncY = groupEnc->isChecked() && checkReverseEncY->isChecked();
-
-        float step = fnumStep->value();
-
-        float scaleX = fnumScaleX->value();
-        float scaleY = fnumScaleY->value();
-
-        float scaleU = fnumScaleU->value();
-        float scaleV = fnumScaleV->value();
-        float scaleEncX = fnumScaleEncX->value();
-        float scaleEncY = fnumScaleEncY->value();
+void FormSettings::writeSettings() {
+    const bool stepDir = motorInterface->currentData().toBool();
+    const bool encodersEnabled = groupEnc->isChecked();
+#ifdef STONE
+    // U/V occupy fields in the common controller packet, even on an XY machine.
+    const bool revU = CncParam::reverseU, revV = CncParam::reverseV, swapUV = CncParam::swapUV;
+    const float scaleU = CncParam::scaleU, scaleV = CncParam::scaleV;
 #else
-        const bool encXY = false;
-        const bool sd_oe = false;
-        const bool revU = false;
-        const bool revV = false;
-        const bool swapUV = false;
-        const bool revEncX = false;
-        const bool revEncY = false;
-
-        const float step = CncParam::DEFAULT_STEP;
-
-        const float scaleX = CncParam::DEFAULT_SCALE_XY;
-        const float scaleY = CncParam::DEFAULT_SCALE_XY;
-
-        const float scaleU = CncParam::DEFAULT_SCALE_UV;
-        const float scaleV = CncParam::DEFAULT_SCALE_UV;
-        const float scaleEncX = CncParam::DEFAULT_SCALE_ENC_XY;
-        const float scaleEncY = CncParam::DEFAULT_SCALE_ENC_XY;
+    const bool revU = checkReverseMotorU->isChecked(), revV = checkReverseMotorV->isChecked();
+    const bool swapUV = checkSwapMotorUV->isChecked();
+    const float scaleU = fnumScaleU->value(), scaleV = fnumScaleV->value();
 #endif
-
-        ProgramParam::saveInputLevel(input_lvl);
-        ProgramParam::saveMotorDir(revX, revY, revU, revV, swapXY, swapUV, revEncX, revEncY);
-
-        ProgramParam::saveStep(step, scaleX, scaleY, scaleU, scaleV, scaleEncX, scaleEncY, encXY);
-
-        bool acc_ena = groupAcc->isChecked();
-        double acc = fnumAcc->value();
-        double dec = fnumDec->value();
-        ProgramParam::saveAcceleration(acc_ena, acc, dec);
-
-        bool OK =   par.cnc.writeSettings(
-                        input_lvl,
-                        sd_oe, sd_oe,
-                        revX, revY, revU, revV,
-                        swapXY, swapUV,
-                        revEncX, revEncY,
-                        acc_ena, acc, dec
-                    );
+    if (!par.cnc.writeSettings(static_cast<uint16_t>(numInputLevel->value()), stepDir, stepDir,
+                               checkReverseMotorX->isChecked(), checkReverseMotorY->isChecked(), revU, revV,
+                               checkSwapMotorXY->isChecked(), swapUV, checkReverseEncX->isChecked(),
+                               checkReverseEncY->isChecked(), groupAcc->isChecked(), fnumAcc->value(), fnumDec->value())) {
+        emit showError(tr("Could not write settings"));
+        return;
+    }
 
 #ifndef STONE
-        bool fb_ena = groupFeedback->isChecked();
-
-        if (numHighThld->value() < numLowThld->value())
-            numHighThld->setValue( numLowThld->value() );
-
-        if (numHighThld2->value() < numLowThld2->value())
-            numHighThld2->setValue( numLowThld2->value() );
-
-        double lowThld[2], highThld[2];
-        lowThld[0] = numLowThld->value();
-        lowThld[1] = numLowThld2->value();
-
-        highThld[0] = numHighThld->value();
-        highThld[1] = numHighThld2->value();
-
-        double fb_acc = fnumFbAcc->value();
-        double fb_dec = fnumFbDec->value();
-
-        ProgramParam::saveFeedbackParam(
-                    fb_ena,
-                    lowThld,
-                    highThld,
-                    numRbTimeout->value(),
-                    numRbAttempts->value(),
-                    fnumRbLength->value(),
-                    fnumRbSpeed->value()
-                );
-
-        ProgramParam::saveFeedbackAcceleration(fb_acc, fb_dec);
-
-        if (OK)
-            OK &=   par.cnc.writeFeedback(
-                        fb_ena,
-                        lowThld[0],
-                        highThld[0], // Low High will set through G-code
-                        numRbTimeout->value(),
-                        numRbAttempts->value(),
-                        fnumRbLength->value(),
-                        fnumRbSpeed->value(),
-                        fb_acc, fb_dec
-                    );
-
-        if (OK)
-            OK &= par.cnc.writeStep(step, scaleX, scaleY, scaleU, scaleV, scaleEncX, scaleEncY, encXY);
+    QSpinBox *lower[] = {numLowThld, numLowThld2};
+    QSpinBox *upper[] = {numHighThld, numHighThld2};
+    double low[2], high[2];
+    for (int i = 0; i < 2; ++i) {
+        upper[i]->setValue(std::max(lower[i]->value(), upper[i]->value()));
+        low[i] = lower[i]->value();
+        high[i] = upper[i]->value();
+    }
+    if (!par.cnc.writeFeedback(groupFeedback->isChecked(), low[0], high[0], numRbTimeout->value(),
+                               numRbAttempts->value(), fnumRbLength->value(), fnumRbSpeed->value(),
+                               fnumFbAcc->value(), fnumFbDec->value())) {
+        emit showError(tr("Could not write gap feedback settings"));
+        return;
+    }
+    ProgramParam::saveFeedbackParam(groupFeedback->isChecked(), low, high, numRbTimeout->value(),
+                                    numRbAttempts->value(), fnumRbLength->value(), fnumRbSpeed->value());
 #endif
 
-        if (OK) {
-#ifndef STONE
-            OK &= par.cnc.writeCncEnable(true);
+    if (!par.cnc.writeStep(fnumStep->value(), fnumScaleX->value(), fnumScaleY->value(),
+                           scaleU, scaleV, fnumScaleEncX->value(), fnumScaleEncY->value(), encodersEnabled)) {
+        emit showError(tr("Could not write axis settings"));
+        return;
+    }
+#ifdef STONE
+    const bool enabled = par.cnc.writeSemaphoreCncEnable(true);
 #else
-            OK &= par.cnc.writeSemaphoreCncEnable(true);
+    const bool enabled = par.cnc.writeCncEnable(true);
 #endif
-        }
-
-        if (OK) {
-            emit showInfo("Write OK");
-            btnRead->click();
-        } else
-            emit showError("Write ERROR!");
-    });
-
-    connect(btnDefault, &QPushButton::clicked, this, [&]() {
-        reset();
-    });
-
-    connect(btnHelp, &QPushButton::clicked, this, [&]() { emit helpPageClicked(help_file); });
+    if (!enabled) {
+        emit showError(tr("Could not enable the controller"));
+        return;
+    }
+    readSettings();
 }

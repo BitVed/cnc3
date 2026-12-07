@@ -30,10 +30,10 @@ WelcomeWidget::WelcomeWidget(QWidget *parent) : QWidget(parent) {
         return field;
     };
 #ifdef STONE
-    addRow(tr("Machine"), QCoreApplication::translate("FormHome", "Meatec CNC Wire-cut machine") +
+    addRow(tr("Machine"), QCoreApplication::translate("FormHome", "Diamond wire saw") +
           " (" + QCoreApplication::translate("FormHome", "stone") + ")");
 #else
-    addRow(tr("Machine"), QCoreApplication::translate("FormHome", "Meatec CNC Wire-cut EDM machine"));
+    addRow(tr("Machine"), QCoreApplication::translate("FormHome", "Wire EDM"));
 #endif
     addRow(tr("Application version"), APP_VER);
     addRow(tr("Build date"), QStringLiteral(__DATE__ " " __TIME__));

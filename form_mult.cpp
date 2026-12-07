@@ -78,7 +78,7 @@ void FormMult::createMux() {
     numRows->setAccelerated(true);
     numRows->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
 
-    labelItemsGap = new QLabel(tr("Gap between parts in each row, signed") + ": ");
+    labelItemsGap = new QLabel(tr("Part spacing (signed)") + ": ");
     fnumItemsGap = new QDoubleSpinBox;
     labelItemsGap->setBuddy(fnumItemsGap);
     fnumItemsGap->setSuffix(" mm");
@@ -88,7 +88,7 @@ void FormMult::createMux() {
     fnumItemsGap->setAccelerated(true);
     fnumItemsGap->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
 
-    labelRowsGap = new QLabel(tr("Gap between rows, signed") + ": ");
+    labelRowsGap = new QLabel(tr("Row spacing (signed)") + ": ");
     fnumRowsGap = new QDoubleSpinBox;
     labelRowsGap->setBuddy(fnumRowsGap);
     fnumRowsGap->setSuffix(" mm");
@@ -98,7 +98,7 @@ void FormMult::createMux() {
     fnumRowsGap->setAccelerated(true);
     fnumRowsGap->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
 
-    checkAutoSplit = new QCheckBox(tr("Auto choice in the contour 4 junction verteces"));
+    checkAutoSplit = new QCheckBox(tr("Select 4 junction points automatically"));
 
     labelSplit[0] = new QLabel(tr("-X junction point is at the beginning of the segment") + ": ");
     labelSplit[1] = new QLabel(tr("+X junction point is at the beginning of the segment") + ": ");
@@ -114,7 +114,7 @@ void FormMult::createMux() {
         numSplit[i]->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
     }
 
-    labelEntryLen = new QLabel(tr("Entry Line Length") + ": ");
+    labelEntryLen = new QLabel(tr("Lead-in length") + ": ");
     fnumEntryLen = new QDoubleSpinBox;
     labelEntryLen->setBuddy(fnumEntryLen);
     fnumEntryLen->setSuffix(" mm");
@@ -124,7 +124,7 @@ void FormMult::createMux() {
     fnumEntryLen->setAccelerated(true);
     fnumEntryLen->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
 
-    labelExitLen = new QLabel(tr("Exit Line Length") + ": ");
+    labelExitLen = new QLabel(tr("Lead-out length") + ": ");
     fnumExitLen = new QDoubleSpinBox;
     labelExitLen->setBuddy(fnumExitLen);
     fnumExitLen->setSuffix(" mm");
@@ -194,7 +194,7 @@ void FormMult::init(size_t ctr_num) {
 
 void FormMult::createButtons() {
     btnOK = new QPushButton("OK");
-    btnOK->setStatusTip(tr("Generate multiplied contours and return to the Contour Editor"));
+    btnOK->setStatusTip(tr("Create multiplied contours and return to the contour editor"));
 
     btnCancel = new QPushButton(tr("Cancel"));
     btnCancel->setStatusTip(tr("Return to the Contour Editor without any changes") + "   Alt+Left");
@@ -231,7 +231,7 @@ void FormMult::createButtons() {
     btn11->setEnabled(false);
 
     btnDefault = new QPushButton(tr("Default"));
-    btnDefault->setStatusTip(tr("Set default values"));
+    btnDefault->setStatusTip(tr("Restore defaults"));
 
     btnHelp = new QPushButton(tr("Help"));
     btnHelp->setStatusTip(tr("Open Help") + "   F1");

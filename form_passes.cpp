@@ -116,7 +116,7 @@ void FormPasses::createPasses() {
     comboModes = new QComboBox*[par.cutParam.MAX_TIMES];
 
     for (size_t i = 0; i < par.cutParam.MAX_TIMES; i++) {
-        labelPasses[i] = new QLabel(tr("Offset on pass") + " " + QString::number(i + 1));
+        labelPasses[i] = new QLabel(tr("Pass offset") + " " + QString::number(i + 1));
         inputOffsets[i] = new QDoubleSpinBox;
         labelPasses[i]->setBuddy(inputOffsets[i]);
         inputOffsets[i]->setSuffix(" " + tr("mm"));
@@ -129,20 +129,20 @@ void FormPasses::createPasses() {
 
 //        if (i > 0) inputOffset[i]->setEnabled(false);
 
-        labelModes[i] = new QLabel(tr("Mode of pass") + " " + QString::number(i + 1));
+        labelModes[i] = new QLabel(tr("Pass mode") + " " + QString::number(i + 1));
         comboModes[i] = new QComboBox;
         labelModes[i]->setBuddy(comboModes[i]);
         comboModes[i]->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 //        if (i > 0) comboMode[i]->setEnabled(false);
     }
 
-    labelCutMode = new QLabel(tr("Entry Line Mode"));
+    labelCutMode = new QLabel(tr("Lead-in mode"));
     comboCutLineMode = new QComboBox;
     labelCutMode->setBuddy(comboCutLineMode);
 
     // Tab
-    onePassTab = new QRadioButton(tr("Onepass"));
-    multiPassTab = new QRadioButton(tr("Multi-pass"));
+    onePassTab = new QRadioButton(tr("Single pass"));
+    multiPassTab = new QRadioButton(tr("Multiple passes"));
 
     labelTab = new QLabel(tr("Tab Width"));
     inputTab = new QDoubleSpinBox;
@@ -199,10 +199,10 @@ void FormPasses::createPasses() {
     groupTab->setLayout(gridTab);
 
     // Pump. Don't use
-    labelPumpDelay = new QLabel(tr("Pump On Pause"));
+    labelPumpDelay = new QLabel(tr("Pump start delay"));
     inputPumpDelay = new QSpinBox;
     labelPumpDelay->setBuddy(inputPumpDelay);
-    inputPumpDelay->setSuffix(" " + tr("sec"));
+    inputPumpDelay->setSuffix(" " + tr("s"));
     inputPumpDelay->setRange(30, 600);
     inputPumpDelay->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     inputPumpDelay->setAccelerated(true);
@@ -210,7 +210,7 @@ void FormPasses::createPasses() {
 
     checkPumpPause = new QCheckBox(tr("Pump On Stop"));
 
-    labelSpeed = new QLabel(tr("Cutting Speed Limit"));
+    labelSpeed = new QLabel(tr("Feed rate limit"));
     inputSpeed = new QDoubleSpinBox;
     labelSpeed->setBuddy(inputSpeed);
     inputSpeed->setSuffix(" " + tr("mm/min"));
@@ -239,7 +239,7 @@ void FormPasses::createPasses() {
 //    par.cutParam.axis_D = AXIS::AXIS_X;
 //    par.cutParam.D_ena = m_D_ena = false;
 
-    checkTapered = new QCheckBox(tr("Tapered cutting"));
+    checkTapered = new QCheckBox(tr("Taper cutting"));
     checkTapered->setEnabled(false);
     checkTapered->setCheckState(Qt::CheckState::Unchecked);
 
@@ -316,7 +316,7 @@ void FormPasses::createPasses() {
     checkTilted = new QCheckBox(tr("Tilted rollers"));
     checkTilted->setCheckState(Qt::CheckState::Unchecked);
 
-    groupD = new QGroupBox(tr("Use the roller diameter") + " (D)");
+    groupD = new QGroupBox(tr("Use roller diameter") + " (D)");
 
     QGridLayout* gridD = new QGridLayout;
 
@@ -733,7 +733,7 @@ void FormPasses::on_btnOpenModes_clicked() {
         }
     }
 
-    QString selectedFilter = tr("Modes files") + " (*.xmd *.XMD)";
+    QString selectedFilter = tr("Mode files") + " (*.xmd *.XMD)";
     QString new_filePath = QFileDialog::getOpenFileName(this, tr("Open modes file"),
                                 par.projDir + "/" + par.modesFileName,
                                 selectedFilter + ";;" + tr("All files") + " (*)",
@@ -801,7 +801,7 @@ void FormPasses::on_btnSaveAsModes_clicked() {
 
     QString new_filePath = QFileDialog::getSaveFileName(this, tr("Save modes file"),
                                par.projDir + "/" + par.modesFileName,
-                               tr("Modes files") + " (*.xmd *.XMD)");
+                               tr("Mode files") + " (*.xmd *.XMD)");
 
     if (new_filePath.length() != 0) {
         QFileInfo fInfo(new_filePath);
@@ -895,7 +895,7 @@ void FormPasses::on_btnSave_clicked() {
         QFile file(par.projDir + "/" + par.parFileName);
 
         if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
-            QMessageBox::critical(this, tr("Cutting settigns: Save file error"), file.errorString());
+            QMessageBox::critical(this, tr("Could not save cutting settings"), file.errorString());
         else {
             QXmlStreamWriter xml(&file);
             xml.setAutoFormatting(true);
@@ -942,7 +942,7 @@ void FormPasses::on_btnSaveAs_clicked() {
 
 void FormPasses::createButtons() {
     btnBack = new QPushButton(tr("Back"));
-    btnBack->setStatusTip(tr("Return to Contour editor") + "   Alt+Left");
+    btnBack->setStatusTip(tr("Return to the contour editor") + "   Alt+Left");
     btnBack->setShortcut(QKeySequence::Back);
 
     btnOpen = new QPushButton(tr("Open"));
@@ -957,7 +957,7 @@ void FormPasses::createButtons() {
     btnSaveAs->setStatusTip(tr("Save cutting settings into a new file"));
 
     btnDefault = new QPushButton(tr("Default"));
-    btnDefault->setStatusTip(tr("Set default values"));
+    btnDefault->setStatusTip(tr("Restore defaults"));
 
     btnGen = new QPushButton(tr("Generate"));
     btnGen->setStatusTip(tr("Generate G-code"));

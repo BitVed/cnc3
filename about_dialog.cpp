@@ -13,7 +13,7 @@
 #include <QVBoxLayout>
 
 AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
-    setWindowTitle(tr("About CNC3"));
+    setWindowTitle(tr("About AGELTECH CNC"));
     auto *layout = new QVBoxLayout(this);
     auto *tabs = new QTabWidget(this);
     layout->addWidget(tabs);
@@ -23,9 +23,9 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     auto *fields = new QFormLayout;
     infoLayout->addLayout(fields);
 #ifdef STONE
-    fields->addRow(tr("Application"), new QLabel(tr("CNC3 — Stone edition")));
+    fields->addRow(tr("Application"), new QLabel(tr("AGELTECH CNC — Diamond wire saw edition")));
 #else
-    fields->addRow(tr("Application"), new QLabel(tr("CNC3 — EDM edition")));
+    fields->addRow(tr("Application"), new QLabel(tr("AGELTECH CNC — Wire EDM edition")));
 #endif
     fields->addRow(tr("Version"), new QLabel(QString::fromLatin1(APP_VER)));
     fields->addRow(tr("Company"), new QLabel(QStringLiteral("AGELTECH GmbH")));
@@ -46,7 +46,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     credits->setWordWrap(true);
     infoLayout->addWidget(credits);
     infoLayout->addStretch();
-    tabs->addTab(info, tr("About CNC3"));
+    tabs->addTab(info, tr("About AGELTECH CNC"));
 
     auto *notices = new QWidget;
     auto *noticeLayout = new QVBoxLayout(notices);

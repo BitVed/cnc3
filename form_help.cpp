@@ -31,7 +31,7 @@ void FormHelp::init(const QString& helpHtmlFile) {
     if (url.isValid() && QFile::exists(url.path()))
         browser->setSource(url);
     else {
-        QString html = R"(<h1 align="center">)" + tr("Help file is not found") + + R"(: </h1>)" +
+        QString html = R"(<h1 align="center">)" + tr("Help file not found") + + R"(: </h1>)" +
                 R"(<h3 align="center">)" + QCoreApplication::applicationDirPath() + "/" + url.path() + R"(</h3>)";
         browser->setHtml(html);
     }
@@ -49,7 +49,7 @@ void FormHelp::setFontPointSize(int pointSize) {
 
 void FormHelp::createButtons() {
     btnBack = new QPushButton(tr("Back"));
-    btnBack->setStatusTip(tr("Quit Help") + "   Alt+Left");
+    btnBack->setStatusTip(tr("Close Help") + "   Alt+Left");
     btnBack->setShortcut(QKeySequence::Back);
 
     btn1 = new QPushButton();

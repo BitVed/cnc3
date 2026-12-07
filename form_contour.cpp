@@ -75,22 +75,22 @@ FormContour::FormContour(ProgramParam& par, QWidget *parent) :
 
 void FormContour::createButtons() {
     btnHome = new QPushButton(tr("Home"));
-    btnHome->setStatusTip(tr("Go to the Home panel") + "   Alt+H");
+    btnHome->setStatusTip(tr("Open Home") + "   Alt+H");
     btnHome->setShortcut(QKeySequence("Alt+H"));
 
     btnOpen = new QPushButton(tr("Open"));
-    btnOpen->setStatusTip(tr("Open project from file") + "   Ctrl+O");
+    btnOpen->setStatusTip(tr("Open a project") + "   Ctrl+O");
     btnOpen->setShortcut(QKeySequence("Ctrl+O"));
 
     btnSave = new QPushButton(tr("Save"));
-    btnSave->setStatusTip(tr("Save project in the current file") + "   Ctrl+S");
+    btnSave->setStatusTip(tr("Save the current project") + "   Ctrl+S");
     btnSave->setShortcut(QKeySequence("Ctrl+S"));
 
     btnSaveAs = new QPushButton(tr("Save as"));
-    btnSaveAs->setStatusTip(tr("Save project as a new file"));
+    btnSaveAs->setStatusTip(tr("Save the project to a new file"));
 
-    btnLoadDxf = new QPushButton(tr("Load DXF"));
-    btnLoadDxf->setStatusTip(tr("Load contour from DXF file"));
+    btnLoadDxf = new QPushButton(tr("Import DXF"));
+    btnLoadDxf->setStatusTip(tr("Import contours from DXF"));
 
     btnMulti = new QPushButton(tr("Multiply"));
     btnMulti->setStatusTip(tr("Multiplicate the selected closed contour. All other contours will be removed."));
@@ -114,7 +114,7 @@ void FormContour::createButtons() {
     btn11->setEnabled(false);
 
     btnGenerate = new QPushButton(tr("Generate"));
-    btnGenerate->setStatusTip(tr("Setup cut settings and generate G-code"));
+    btnGenerate->setStatusTip(tr("Set cutting parameters and generate G-code"));
 
     btnHelp = new QPushButton(tr("Help"));
     btnHelp->setStatusTip(tr("Open Help") + "   F1");
@@ -153,7 +153,7 @@ void FormContour::createButtons() {
         if (pair && !pair->empty() && pair->type() == CONTOUR_TYPE::MAIN_CONTOUR && pair->isSorted() && pair->isLoop())
             emit muxPageClicked(m_ctr_num);
         else {
-            QMessageBox::warning(this, tr("Incorrect contour"), tr("Please select a closed sorted contour"));
+            QMessageBox::warning(this, tr("Incorrect contour"), tr("Select a closed, sorted contour."));
             return;
         }
     });
@@ -192,8 +192,8 @@ void FormContour::createGridView() {
     actSortCtr = new QAction(tr("Sort all"), this);
     actSortCtr->setStatusTip(tr("Sort all contours"));
 
-    actReverseCtr = new QAction(tr("Change Direction"), this);
-    actReverseCtr->setStatusTip(tr("Change the current contour direction"));
+    actReverseCtr = new QAction(tr("Reverse direction"), this);
+    actReverseCtr->setStatusTip(tr("Reverse the current contour direction"));
 
     actFirstCtr = new QAction(tr("First"), this);
     actFirstCtr->setStatusTip(tr("Set the selected contour as the first contour"));
@@ -227,8 +227,8 @@ void FormContour::createGridView() {
     actPropSeg->setStatusTip(tr("Current segment properties"));
     actPropSeg->setFont(act_bold_font);
 
-    actUseAsEntryLineSeg = new QAction(tr("Use as Entry line"), this);
-    actUseAsEntryLineSeg->setStatusTip(tr("Use selected segment as the Entry line for a simple contour"));
+    actUseAsEntryLineSeg = new QAction(tr("Use as lead-in"), this);
+    actUseAsEntryLineSeg->setStatusTip(tr("Use this segment as the lead-in for a simple contour"));
 
     actMoveSeg = new QAction(tr("Move to"), this);
     actMoveSeg->setStatusTip(tr("Move selected segments to another contour"));
@@ -314,8 +314,8 @@ void FormContour::createViewControl() {
     btnNewEmpty = new QPushButton(tr("New"));
     btnNewEmpty->setStatusTip(tr("Add a new empty contour"));
 
-    btnNewCutline = new QPushButton(tr("Cutline"));
-    btnNewCutline->setStatusTip(tr("Add an Entry or Exit line to the contour"));
+    btnNewCutline = new QPushButton(tr("Lead-in/out"));
+    btnNewCutline->setStatusTip(tr("Add a lead-in or lead-out to the contour"));
 
     btnMerge = new QPushButton(tr("Merge"));
     btnMerge->setStatusTip(tr("Merge all contours together into one contour"));
@@ -347,10 +347,10 @@ void FormContour::createViewControl() {
     btnLast->setStatusTip(tr("Set the selected contour or segment as the last in the list"));
 
     btnSort = new QPushButton(tr("Sort"));
-    btnSort->setStatusTip(tr("Sort segments in the current contour or in the all contours"));
+    btnSort->setStatusTip(tr("Sort segments in the current contour or in all contours"));
 
-    actUseAsEntryLine = new QAction(tr("Use as Entry line"));
-    actUseAsEntryLine->setStatusTip(tr("Use selected segment as the Entry line of a single contour"));
+    actUseAsEntryLine = new QAction(tr("Use as lead-in"));
+    actUseAsEntryLine->setStatusTip(tr("Use this segment as the lead-in for a single contour"));
 
     btnProperties = new QPushButton(tr("Properties"));
     btnProperties->setStatusTip(tr("Current contour/segment properties"));
@@ -359,16 +359,16 @@ void FormContour::createViewControl() {
     btnUndo->setStatusTip(tr("Undo the last change"));
     btnUndo->setEnabled(false);
 
-    actChangeDir = new QAction(tr("Change Direction"));
-    actChangeDir->setStatusTip(tr("Change direction of the current contour"));
+    actChangeDir = new QAction(tr("Reverse direction"));
+    actChangeDir->setStatusTip(tr("Reverse direction of the current contour"));
 
     actRotate = new QAction(tr("Rotate"));
     actRotate->setStatusTip(tr("Rotate all contours in the project by a given angle"));
 
-    actFlipLeftRight = new QAction(tr("Flip Left-Right"));
+    actFlipLeftRight = new QAction(tr("Flip horizontally"));
     actFlipLeftRight->setStatusTip(tr("Flip all contours in the project Left-Right"));
 
-    actFlipUpDown = new QAction(tr("Flip Upside-Down"));
+    actFlipUpDown = new QAction(tr("Flip vertically"));
     actFlipUpDown->setStatusTip(tr("Flip all contours in the project Upside-Down"));
 
     actResize = new QAction(tr("Resize"));
@@ -588,7 +588,7 @@ void FormContour::printUnused(bool OK, const std::string& lastError, const Conto
     }
 
     if (!tails.empty()) {
-        txtMsg->setText(txtMsg->toPlainText() + tr("Removed extra tails from DXF") + ":\n");
+        txtMsg->setText(txtMsg->toPlainText() + tr("Removed excess end segments from DXF") + ":\n");
 
         for (list<SegmentEntity*>::const_iterator it = tails.entities().cbegin(); it != tails.entities().cend(); ++it)
             if (*it)
@@ -598,7 +598,7 @@ void FormContour::printUnused(bool OK, const std::string& lastError, const Conto
     }
 
     if (!OK)
-        txtMsg->setText(txtMsg->toPlainText() + tr("Bottom layer DXF segments sorting error") + ": " + lastError.c_str() + "\n");
+        txtMsg->setText(txtMsg->toPlainText() + tr("Could not sort DXF segments on the bottom layer") + ": " + lastError.c_str() + "\n");
 }
 
 // Try to sort. Unsorted segments are added to the end
@@ -672,7 +672,7 @@ void FormContour::on_btnLoadDxf_clicked() {
         QFile file(new_filePath);
 
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
-            QMessageBox::critical(this, tr("Contour: Open DXF file error"), file.errorString());
+            QMessageBox::critical(this, tr("Could not open DXF file"), file.errorString());
         else {
             Contour dxf, bot, top;
             dxf.init(par.dxfDir.toStdString(), par.dxfFileName.toStdString());
@@ -683,7 +683,7 @@ void FormContour::on_btnLoadDxf_clicked() {
                 bool layersSelected = false;
 
                 if (dxf.numberLayers() > 0) {
-                    txtMsg->setText(txtMsg->toPlainText() + " " + tr("Layers' names") + ":");
+                    txtMsg->setText(txtMsg->toPlainText() + " " + tr("Layer names") + ":");
 
                     const set<string>& layers = dxf.getLayers();
                     for (auto& it: layers) {
@@ -716,7 +716,7 @@ void FormContour::on_btnLoadDxf_clicked() {
                     }
                 }
                 else if (!dxf.empty()) { // impossible case
-                    txtMsg->setText(txtMsg->toPlainText() + " " + tr("Layers has no names") + "\n");
+                    txtMsg->setText(txtMsg->toPlainText() + " " + tr("Layers have no names") + "\n");
                     layersSelected = true;
                     bot = dxf;
                 }
@@ -1909,7 +1909,7 @@ void FormContour::on_btnOpen_clicked() {
         QFile file(par.projDir + "/" + par.projFileName);
 
         if (!file.open(QIODevice::ReadOnly | QIODevice::Text))
-            QMessageBox::critical(this, tr("Contour: Open project file error"), file.errorString());
+            QMessageBox::critical(this, tr("Could not open project"), file.errorString());
         else {
             QXmlStreamReader xml;
             xml.setDevice(&file);
@@ -1945,7 +1945,7 @@ void FormContour::on_btnOpen_clicked() {
 //            }
 
             if (xml.hasError()) {
-                QMessageBox::critical(this, tr("Contour: Parse project file error"), xml.errorString(), QMessageBox::Ok);
+                QMessageBox::critical(this, tr("Invalid project file"), xml.errorString(), QMessageBox::Ok);
                 return;
             }
 
@@ -1964,7 +1964,7 @@ void FormContour::on_btnSave_clicked() {
         QFile file(par.projDir + "/" + par.projFileName);
 
         if (!file.open(QIODevice::WriteOnly | QIODevice::Text))
-            QMessageBox::critical(this, tr("Contour: Save project file error"), file.errorString());
+            QMessageBox::critical(this, tr("Could not save project"), file.errorString());
         else {
             QXmlStreamWriter xml(&file);
             xml.setAutoFormatting(true);

@@ -25,9 +25,14 @@ int main(int argc, char *argv[]) {
         switch (ProgramParam::lang) {
         case InterfaceLanguage::RUSSIAN:
             if (!translator.load("icnc_ru", ".")) {
-                qWarning() << "Failed to load Russian translation: icnc_ru.qm";
+                qWarning() << "Russian translation unavailable: icnc_ru.qm";
             }
 
+            break;
+        case InterfaceLanguage::GERMAN:
+            if (!translator.load("icnc_de", ".")) {
+                qWarning() << "German translation unavailable: icnc_de.qm";
+            }
             break;
         default: break;
         }
@@ -37,10 +42,10 @@ int main(int argc, char *argv[]) {
 
     QIcon icon("icnc.png");
 //    w.setWindowIcon(icon);
-//    w.setWindowIconText(QObject::tr("Meatec CNC"));
+//    w.setWindowIconText(QObject::tr("Ageltech CNC"));
     app.setWindowIcon(icon);
-    app.setApplicationDisplayName(QObject::tr("Meatec CNC"));
-//    app.setDesktopFileName(QObject::tr("Meatec CNC (Run)"));
+    app.setApplicationDisplayName(QObject::tr("Ageltech CNC"));
+//    app.setDesktopFileName(QObject::tr("Ageltech CNC (Run)"));
 
 //    int fontSize = ProgramParam::loadFontSize();
 

@@ -45,7 +45,7 @@ FormHome::FormHome(ProgramParam& par, QWidget *parent) : QWidget(parent), par(pa
     addPage(tr("Slots"), widgetComb);
 #ifndef STONE
     widgetUVSizing = new UVSizingWidget(par, this);
-    addPage(tr("Tapered Cutting"), widgetUVSizing);
+    addPage(tr("Taper calibration"), widgetUVSizing);
     connect(widgetUVSizing, &UVSizingWidget::clicked, this, [this]() { emit editPageClicked(true); });
 #endif
 
@@ -86,13 +86,13 @@ void FormHome::createButtons() {
     btnGCode->setStatusTip(tr("Open G-code editor"));
 
     btnRun = new QPushButton(tr("Run"));
-    btnRun->setStatusTip(tr("Open Work panel"));
+    btnRun->setStatusTip(tr("Open Run"));
 
     btnSettings = new QPushButton(tr("Settings"));
     btnSettings->setStatusTip(tr("Change CNC settings"));
 
-    btnPult = new QPushButton(tr("Pult"));
-    btnPult->setStatusTip(tr("Manual ruling of the CNC"));
+    btnPult = new QPushButton(tr("Manual"));
+    btnPult->setStatusTip(tr("Open manual control"));
 
 #ifndef STONE
     btnCenter = new QPushButton(tr("Center"));
@@ -102,7 +102,7 @@ void FormHome::createButtons() {
 #endif
 
     btnRec = new QPushButton(tr("Recovery"));
-    btnRec->setStatusTip(tr("Recovery the last job"));
+    btnRec->setStatusTip(tr("Recover the last job"));
 
     btn8 = new QPushButton;
     btn8->setEnabled(false);
@@ -112,16 +112,16 @@ void FormHome::createButtons() {
 
 #if defined(TEST_PANEL)
     btnTest = new QPushButton(tr("Test"));
-    btnTest->setStatusTip(tr("Diagnostic Panel"));
+    btnTest->setStatusTip(tr("Diagnostics"));
 #else
     btnTest = new QPushButton;
     btnTest->setEnabled(false);
 #endif
 
     btnMinimize = new QPushButton(tr("Minimize"));
-    btnMinimize->setStatusTip(tr("Minimize CNC program and open Linux desktop"));
+    btnMinimize->setStatusTip(tr("Minimize to desktop"));
 
-    btnShutdown = new QPushButton(tr("Shutdown"));
+    btnShutdown = new QPushButton(tr("Power off"));
     btnShutdown->setStatusTip(tr("Turn off the computer"));
 //    btnShutdown->setEnabled(false);
 
@@ -207,8 +207,8 @@ void FormHome::createButtons() {
         QMessageBox msgBox(this);
 //        msgBox.setIcon(QMessageBox::Question); // don't work
         msgBox.setIcon(QMessageBox::Icon::NoIcon);
-        msgBox.setWindowTitle(tr("Power off dialog"));
-        msgBox.setText(R"(<b>)" + tr("Are you sure you want to turn off the computer now") + "?" + R"(</b>)");
+        msgBox.setWindowTitle(tr("Shut down computer"));
+        msgBox.setText(R"(<b>)" + tr("Shut down the computer now") + "?" + R"(</b>)");
 //        msgBox.setInformativeText(tr("Quit?"));
         QPushButton *btnYes = msgBox.addButton(tr("Yes"), QMessageBox::ActionRole);
         QPushButton *btnNo = msgBox.addButton(tr("No"), QMessageBox::ActionRole);
@@ -239,9 +239,9 @@ void FormHome::connectCnc(bool reset) {
 
     if (attempt_cnt > CONNECTION_ATTEMPTS) {
         if (par.cnc.isOpen())
-            widgetWelcome->setConnectionStatus(tr("Error") + ": " + tr("No connection. Check conection between computer and CNC board"));
+            widgetWelcome->setConnectionStatus(tr("Error") + ": " + tr("No connection. Check the cable between the PC and controller."));
         else
-            widgetWelcome->setConnectionStatus(tr("Error") + ": " + tr("Serial port is not found"));
+            widgetWelcome->setConnectionStatus(tr("Error") + ": " + tr("Serial port not found"));
 
         return;
     }
