@@ -39,7 +39,7 @@ void FormPult::on_btnMove_clicked(bool dir)
 
     const auto reportError = [this](const QString& text) {
         qWarning() << "Pult:" << text;
-        QMessageBox::warning(this, tr("Manual"), text);
+        QMessageBox::warning(this, tr("Manual control"), text);
     };
 
     try {
@@ -321,7 +321,7 @@ void FormPult::on_btnCancel_clicked()
         if (!stopOK || !cancelOK) {
             QMessageBox::warning(
                 this,
-                tr("Manual"),
+                tr("Manual control"),
                 tr("CNC cancel request failed")
             );
             return;
