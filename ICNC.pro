@@ -220,7 +220,7 @@ FORMS += \
     mainwindow.ui \
     formtest.ui
 
-TRANSLATIONS = icnc_ru.ts
+TRANSLATIONS = icnc_ru.ts icnc_de.ts
 
 RC_ICONS = icnc.ico
 

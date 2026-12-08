@@ -981,7 +981,7 @@ void FormContour::on_actReverseSeg_clicked() {
     saveUndo();
 
     ent->reverse();
-    txtMsg->setText("Reverse: " + QString(ent->toString2().c_str()));
+    txtMsg->setText(tr("Reverse: %1").arg( ent->toString2().c_str() ));
 
     restoreViewPos(m_ctr_num, m_row_num, m_col_num);
 }

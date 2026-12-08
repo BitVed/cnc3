@@ -791,7 +791,7 @@ void FormRun::updateButtons() {
         m_btnHome->setEnabled(false);
         break;
     case AppState::STATES::ST_CANCEL:
-        m_runWidget->setButtonsText({"", tr("Fast return"), "Reset"},
+        m_runWidget->setButtonsText({"", tr("Fast return"), tr("Reset")},
                                   {statusStartStop, tr("Fast return to start position"), tr("Reset CNC")});
         // m_runWidget->setButtonsEnabled(0,1,1,1); // TODO: Check new MCU firmware. There is no Shortcut
         m_runWidget->setButtonsEnabled(0,0,1,1);

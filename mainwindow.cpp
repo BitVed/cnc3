@@ -220,7 +220,7 @@ MainWindow::MainWindow(QWidget *parent) :
 //    }
 //    QApplication::setStyle(QStyleFactory::create(QStyleFactory::keys()[1]));
     labelMeatec = new QLabel(R"(<font color=white><b><h1>)" + tr("AGELTECH") + R"(</h1></b></font>)");
-    labelTitle = new QLabel("File name");
+    labelTitle = new QLabel(tr("File name"));
     labelTime = new QLabel;
     showTime();
 //    lcdTime = new QLCDNumber();
