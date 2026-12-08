@@ -230,6 +230,7 @@ else: unix:!android: target.path = /opt/$${TARGET}/bin
 !isEmpty(target.path): INSTALLS += target
 
 DISTFILES += \
+    icnc_de.qm \
     icnc_ru.qm
 
 RESOURCES += cnc3_notices.qrc
