@@ -1,6 +1,7 @@
 #include "form_help.h"
 
 #include <QFile>
+#include <QDir>
 #include <QCoreApplication>
 
 FormHelp::FormHelp(const ProgramParam& par, QWidget *parent) : QWidget(parent), par(par) {
@@ -10,7 +11,7 @@ FormHelp::FormHelp(const ProgramParam& par, QWidget *parent) : QWidget(parent), 
     browser = new QTextBrowser(this);
     browser->setOpenLinks(true);
     browser->setOpenExternalLinks(true);
-    browser->setSearchPaths({"Help/" + par.helpSubDir()});
+    // browser->setSearchPaths({"Help/" + par.helpSubDir()});
     browser->setContextMenuPolicy(Qt::NoContextMenu);
     QFont font = browser->font();
     font.setPointSize(14);
@@ -25,15 +26,32 @@ FormHelp::FormHelp(const ProgramParam& par, QWidget *parent) : QWidget(parent), 
     this->setLayout(mainLayout);
 }
 
-void FormHelp::init(const QString& helpHtmlFile) {
-    QUrl url = QUrl("Help/" + par.helpSubDir() + "/" + helpHtmlFile);
+// void FormHelp::init(const QString& helpHtmlFile) {
+//     QUrl url = QUrl("Help/" + par.helpSubDir() + "/" + helpHtmlFile);
 
-    if (url.isValid() && QFile::exists(url.path()))
-        browser->setSource(url);
+//     if (url.isValid() && QFile::exists(url.path()))
+//         browser->setSource(url);
+//     else {
+//         QString html = R"(<h1 align="center">)" + tr("Help file not found") + + R"(: </h1>)" +
+//                 R"(<h3 align="center">)" + QCoreApplication::applicationDirPath() + "/" + url.path() + R"(</h3>)";
+//         browser->setHtml(html);
+//     }
+
+//     browser->setFocus(Qt::FocusReason::OtherFocusReason);
+// }
+
+void FormHelp::init(const QString& helpHtmlFile) {
+    const QDir appDir(QCoreApplication::applicationDirPath());
+    const QString helpDir = appDir.filePath("Help/" + par.helpSubDir());
+    const QString filePath = QDir(helpDir).filePath(helpHtmlFile);
+
+    if (QFile::exists(filePath))
+        browser->setSource(QUrl::fromLocalFile(filePath));
     else {
-        QString html = R"(<h1 align="center">)" + tr("Help file not found") + + R"(: </h1>)" +
-                R"(<h3 align="center">)" + QCoreApplication::applicationDirPath() + "/" + url.path() + R"(</h3>)";
-        browser->setHtml(html);
+        browser->setHtml(
+            QStringLiteral("<h1>%1</h1><p>%2</p>").arg(tr("Help file not found").toHtmlEscaped(),
+            filePath.toHtmlEscaped())
+        );
     }
 
     browser->setFocus(Qt::FocusReason::OtherFocusReason);

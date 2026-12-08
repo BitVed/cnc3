@@ -21,17 +21,17 @@ int main(int argc, char *argv[]) {
     QTranslator translator;
     {
         ProgramParam::loadParam();
+        const QString translationDir = QCoreApplication::applicationDirPath();
 
         switch (ProgramParam::lang) {
-        case InterfaceLanguage::RUSSIAN:
-            if (!translator.load("icnc_ru", ".")) {
-                qWarning() << "Russian translation unavailable: icnc_ru.qm";
-            }
-
-            break;
         case InterfaceLanguage::GERMAN:
-            if (!translator.load("icnc_de", ".")) {
+            if (!translator.load("icnc_de", translationDir)) {
                 qWarning() << "German translation unavailable: icnc_de.qm";
+            }
+            break;
+        case InterfaceLanguage::RUSSIAN:
+            if (!translator.load("icnc_ru", translationDir)) {
+                qWarning() << "Russian translation unavailable: icnc_ru.qm";
             }
             break;
         default: break;

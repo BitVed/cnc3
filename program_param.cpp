@@ -209,23 +209,26 @@ void ProgramParam::saveInterfaceLanguage(InterfaceLanguage lang) {
 InterfaceLanguage ProgramParam::loadInterfaceLanguage() {
     bool OK = true;
     QSettings settings(org, app);
-    return lang = static_cast<InterfaceLanguage>(
-                loadUInt(settings, "language", 0, static_cast<unsigned>(InterfaceLanguage::END) - 1, static_cast<unsigned>(InterfaceLanguage::ENGLISH), OK)
-                );
+    return lang = static_cast<InterfaceLanguage>(loadUInt(
+                settings, "language", 0, static_cast<unsigned>(InterfaceLanguage::END) - 1,
+                static_cast<unsigned>(InterfaceLanguage::ENGLISH), OK)
+    );
 }
 
 QString ProgramParam::helpSubDir() {
 #if defined(STONE)
     switch (lang) {
-    case InterfaceLanguage::ENGLISH: return "stone/en";
-    case InterfaceLanguage::RUSSIAN: return "stone/ru";
+    case InterfaceLanguage::ENGLISH:    return "stone/en";
+    case InterfaceLanguage::GERMAN:     return "stone/de";
+    case InterfaceLanguage::RUSSIAN:    return "stone/ru";
     default: return "stone/en";
     }
 #else
     switch (lang) {
-    case InterfaceLanguage::ENGLISH: return "EDM/en";
-    case InterfaceLanguage::RUSSIAN: return "EDM/ru";
-    default: return "EDM/en";
+    case InterfaceLanguage::ENGLISH:    return "edm/en";
+    case InterfaceLanguage::GERMAN:     return "edm/de";
+    case InterfaceLanguage::RUSSIAN:    return "edm/ru";
+    default: return "edm/en";
     }
 #endif
 }
