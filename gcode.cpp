@@ -212,7 +212,7 @@ bool GCode::generate(const cut_t& cut, const deque<ContourPair>& contours, const
 #if defined(STONE)
                     if (pair.botEmpty()) {
                         frames.clear();
-                        m_error = "XY contour empty";
+                        m_error = "XY contour is empty";
                         return false;
                     }
 
@@ -383,7 +383,7 @@ bool GCode::generate(const cut_t& cut, const deque<ContourPair>& contours, const
 
         return true;
     }
-    m_error = "Contour empty";
+    m_error = "Contour is empty";
     return false;
 }
 

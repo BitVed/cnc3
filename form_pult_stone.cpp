@@ -39,12 +39,12 @@ void FormPult::on_btnMove_clicked(bool dir)
 
     const auto reportError = [this](const QString& text) {
         qWarning() << "Pult:" << text;
-        QMessageBox::warning(this, tr("Pult"), text);
+        QMessageBox::warning(this, tr("Manual"), text);
     };
 
     try {
         if (!par.cnc.isOpen()) {
-            reportError(tr("No CNC connection"));
+            reportError(tr("Controller disconnected"));
             return;
         }
 
@@ -52,12 +52,12 @@ void FormPult::on_btnMove_clicked(bool dir)
         const CncContext ctx = par.cnc.readCncContext();
 
         if (!ctx.valid() || !ctx.isInit()) {
-            reportError(tr("Cannot read CNC context"));
+            reportError(tr("Could not read controller state"));
             return;
         }
 
         if (!ctx.isIdle()) {
-            reportError(tr("CNC is not idle"));
+            reportError(tr("Controller is busy"));
             return;
         }
 
@@ -74,7 +74,7 @@ void FormPult::on_btnMove_clicked(bool dir)
         }
 
         if (ctx.get().field.fb_ena) {
-            reportError(tr("Feedback mode is not supported"));
+            reportError(tr("Feedback mode is unavailable"));
             return;
         }
 
@@ -87,12 +87,8 @@ void FormPult::on_btnMove_clicked(bool dir)
         }
 
         // Pult and MCU must use the same motor scale.
-        if (pultWidget->scale(0) != scaleX ||
-            pultWidget->scale(1) != scaleY)
-        {
-            reportError(
-                tr("Pult motor scale differs from CNC settings")
-            );
+        if (pultWidget->scale(0) != scaleX || pultWidget->scale(1) != scaleY) {
+            reportError(tr("Manual axis scale differs from controller settings"));
             return;
         }
 
@@ -183,7 +179,7 @@ void FormPult::on_btnMove_clicked(bool dir)
 
         // Disable imitation mode
         if (!par.cnc.writeUInt32(ADDR::CLEAR, ADDR::IMIT_MASK)) {
-            reportError(tr("Cannot disable imitation mode"));
+            reportError(tr("Could not disable simulation mode"));
             return;
         }
 
@@ -216,7 +212,7 @@ void FormPult::on_btnMove_clicked(bool dir)
         }
 
     } catch (...) {
-        reportError(tr("CNC movement exception"));
+        reportError(tr("Controller motion error"));
     }
 }
 
@@ -325,7 +321,7 @@ void FormPult::on_btnCancel_clicked()
         if (!stopOK || !cancelOK) {
             QMessageBox::warning(
                 this,
-                tr("Pult"),
+                tr("Manual"),
                 tr("CNC cancel request failed")
             );
             return;

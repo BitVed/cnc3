@@ -49,7 +49,7 @@
        <item>
         <widget class="QPushButton" name="btnImit">
          <property name="text">
-          <string>Imitation</string>
+          <string>Simulation</string>
          </property>
         </widget>
        </item>

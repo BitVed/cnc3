@@ -7,7 +7,7 @@
 //#include "wire_cut.h"
 
 UVSizingWidget::UVSizingWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), par(par) {
-    labelMeasuring = new QLabel(R"(<h1><br>)" + tr("Size measuring for tapered cutting") + R"(</h1>)");
+    labelMeasuring = new QLabel(R"(<h1><br>)" + tr("Taper calibration") + R"(</h1>)");
     groupMeasuring = new QGroupBox;
     labelWireD = new QLabel(tr("Wire diameter") + ":");
     labelUMax = new QLabel(tr("Maximum U, V motors travel") + " (UV_MAX):");
@@ -17,13 +17,13 @@ UVSizingWidget::UVSizingWidget(ProgramParam& par, QWidget *parent) : QWidget(par
     labelRollerD = new QLabel(tr("Roller diameter") + ":");
     labelDAxis = new QLabel(tr("Roller plane") + ":");
     labelDWireSide = new QLabel(tr("Wire side") + ":");
-    labelEntryLine = new QLabel(tr("Entry line length") + ":");
+    labelEntryLine = new QLabel(tr("Lead-in length") + ":");
 
     btnReset = new QPushButton(tr("Reset"));
-    btnReset->setStatusTip(tr("Set default values"));
+    btnReset->setStatusTip(tr("Restore defaults"));
 
     btnGen = new QPushButton(tr("Generate"));
-    btnGen->setStatusTip(tr("Generate contour"));
+    btnGen->setStatusTip(tr("Generate G-code"));
 
     labelRecalc = new QLabel(R"(<h2><br>)" + tr("Recalculate") + R"(</h2>)");
     groupRecalc = new QGroupBox;

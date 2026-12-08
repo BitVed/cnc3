@@ -10,14 +10,14 @@
 
 SlotsWidget::SlotsWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), par(par) {
     labelTitle = new QLabel(R"(<h1>)" + tr("Slots") + R"(</h1>)");
-    labelWireD = new QLabel(tr("Wire Diameter"));
-    labelDepth = new QLabel(tr("Slot Depth") + ", " + tr("signed value"));
-    labelStep = new QLabel(tr("Part Thickness") + ", " + tr("signed value"));
+    labelWireD = new QLabel(tr("Wire diameter"));
+    labelDepth = new QLabel(tr("Slot depth") + ", " + tr("signed"));
+    labelStep = new QLabel(tr("Part thickness") + ", " + tr("signed"));
     labelSlotsNum = new QLabel(tr("Number of slots"));
-    labelSpeed = new QLabel(tr("Cut Feed"));
-    labelRollVel = new QLabel(tr("Cut Wire Speed"));
-    labelIdleSpeed = new QLabel(tr("Return Feed"));
-    labelIdleRollVel = new QLabel(tr("Return Wire Speed"));
+    labelSpeed = new QLabel(tr("Cut feed rate"));
+    labelRollVel = new QLabel(tr("Cut wire speed"));
+    labelIdleSpeed = new QLabel(tr("Return feed rate"));
+    labelIdleRollVel = new QLabel(tr("Return wire speed"));
 
     fnumWireD = new QDoubleSpinBox;
     labelWireD->setBuddy(fnumWireD);
@@ -80,7 +80,7 @@ SlotsWidget::SlotsWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), 
 
     checkPause = new QCheckBox(tr("Pause"));
     numPause = new QSpinBox;
-    numPause->setSuffix(" " + tr("sec"));
+    numPause->setSuffix(" " + tr("s"));
     numPause->setRange(1, 600);
     numPause->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
@@ -96,13 +96,13 @@ SlotsWidget::SlotsWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), 
 
     //
     btnUndo = new QPushButton(tr("Undo"));
-    btnUndo->setStatusTip(tr("Return last working values"));
+    btnUndo->setStatusTip(tr("Restore previous values"));
 
     btnReset = new QPushButton(tr("Reset"));
-    btnReset->setStatusTip(tr("Set default values"));
+    btnReset->setStatusTip(tr("Restore defaults"));
 
     btnGen = new QPushButton(tr("Generate"));
-    btnGen->setStatusTip(tr("Generate contour"));
+    btnGen->setStatusTip(tr("Generate G-code"));
 
     auto *geometryGroup = new QGroupBox(tr("Geometry"));
     auto *geometry = new QGridLayout(geometryGroup);
@@ -116,7 +116,7 @@ SlotsWidget::SlotsWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), 
     geometry->addWidget(numSlotsNum, 3, 1);
     geometry->addWidget(groupAxis, 4, 0, 1, 2, Qt::AlignLeft);
 
-    auto *cutGroup = new QGroupBox(tr("Cut settings"));
+    auto *cutGroup = new QGroupBox(tr("	Cutting settings"));
     auto *cut = new QGridLayout(cutGroup);
     cut->addWidget(labelSpeed, 0, 0);
     cut->addWidget(fnumSpeed, 0, 1);
@@ -268,10 +268,10 @@ void SlotsWidget::onGenerate() {
         }
     } catch(const std::exception& ex) {
         qDebug("CombWidget::onGenerate>>%s", ex.what());
-        QMessageBox::critical(this, tr("Slots generate error"), ex.what());
+        QMessageBox::critical(this, tr("Could not generate slots"), ex.what());
     } catch(...) {
         qDebug("CombWidget::onGenerate>>%s", std::exception().what());
-        QMessageBox::critical(this, tr("Slots generate error"), std::exception().what());
+        QMessageBox::critical(this, tr("Could not generate slots"), std::exception().what());
     }
 
     btnGen->setEnabled(true);

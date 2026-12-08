@@ -9,7 +9,7 @@ using namespace std;
 FormPult::FormPult(ProgramParam& par, QWidget *parent) :
     QWidget(parent), par(par), m_cncReaderEna(false), m_adcEnable(false), cutStateAbortReq(false), wireSpeedMode(WireSpeed::Mode::MMM)
 {
-    this->setObjectName(tr("CNC Pult"));
+    this->setObjectName(tr("Manual control"));
     pultWidget = new PultWidget;
     createButtonLayout();
 
@@ -76,14 +76,14 @@ void FormPult::setFontPointSize(int pointSize) {
 
 void FormPult::addButtons() {
     m_btnHome = new QPushButton(tr("Home"));
-    m_btnHome->setStatusTip(tr("Go to the Home panel") + "   Alt+H");
+    m_btnHome->setStatusTip(tr("Open Home") + "   Alt+H");
     m_btnHome->setShortcut(QKeySequence("Alt+H"));
 
     btnHelp = new QPushButton(tr("Help"));
     btnHelp->setStatusTip(tr("Open Help") + "   F1");
     btnHelp->setShortcut(QKeySequence::HelpContents);
 
-    m_btnWireBreak = new QPushButton(tr("WB CTRL"));
+    m_btnWireBreak = new QPushButton(tr("Break"));
     m_btnWireBreak->setCheckable(true);
     m_btnWireBreak->setStatusTip(tr("Wire break control on/off"));
 
@@ -104,17 +104,17 @@ void FormPult::addButtons() {
     m_btnHighVolt = new QPushButton;
     m_btnHighVolt->setCheckable(true);
 #ifndef STONE    
-    m_btnHighVolt->setText(tr("High Voltage"));
-    m_btnHighVolt->setStatusTip(tr("Enable High Voltage"));
+    m_btnHighVolt->setText(tr("HV"));
+    m_btnHighVolt->setStatusTip(tr("Enable high voltage"));
 #else
     m_btnHighVolt->setEnabled(false);
 #endif
 
 #ifndef STONE
     m_btnLowHighVolt = new QPushButton;
-    m_btnLowHighVolt->setText(tr("Low High Volt."));
+    m_btnLowHighVolt->setText(tr("Low HV"));
     m_btnLowHighVolt->setCheckable(true);
-    m_btnLowHighVolt->setStatusTip(tr("Enable Low High Voltage"));
+    m_btnLowHighVolt->setStatusTip(tr("Enable reduced-voltage mode"));
 #endif
 
     m_btnCurrentDec = new QPushButton;
@@ -261,7 +261,7 @@ void FormPult::createButtonLayout() {
 
     nums = {numWireSpeed, numCurrent, numWidth, numRatio};
 
-    labelRoll = new QLabel(tr("Wire Speed") + ": ");
+    labelRoll = new QLabel(tr("Wire speed") + ": ");
     labelRoll->setBuddy(numWireSpeed);
     labelWidth = new QLabel(tr("Width") + ": ");
     labelWidth->setBuddy(numWidth);

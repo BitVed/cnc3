@@ -13,11 +13,11 @@ QVariant ModeTableModel::headerData(int section, Qt::Orientation orientation, in
     case Qt::Horizontal:
         if (role == Qt::DisplayRole)
             switch (section) {
-            case 0: return QString( tr("Roll Velocity").replace(re, "\n") );
+            case 0: return QString( tr("Wire speed").replace(re, "\n") );
             case 1: return QString( tr("Current Level").replace(re, "\n") );
             case 2: return QString( tr("Pulse Width").replace(re, "\n") );
             case 3: return QString( tr("Pulse Ratio").replace(re, "\n") );
-            case 4: return QString( tr("Low High-Voltage").replace(re, "\n") );
+            case 4: return QString( tr("Reduced HV").replace(re, "\n") );
             }
 //        else if (role == Qt::BackgroundRole)
 //            return QBrush(Qt::gray);

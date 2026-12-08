@@ -19,7 +19,7 @@ FormTest::FormTest(ProgramParam &par, QWidget *parent): QWidget(parent), ui(new 
 
     m_pct_pos = 0;
 
-    ui->btnHome->setStatusTip(tr("Go to the Home panel") + "   Alt+H");
+    ui->btnHome->setStatusTip(tr("Open Home") + "   Alt+H");
     ui->btnHome->setShortcut(QKeySequence("Alt+H"));
 }
 

@@ -20,7 +20,7 @@ PultWidget::PultWidget(QWidget *parent) :
 
     gridMain = new QGridLayout;
 
-    auto *title = new QLabel("<h1>" + tr("Pult") + "</h1>");
+    auto *title = new QLabel("<h1>" + tr("Manual") + "</h1>");
     gridMain->addWidget(title, 0, 0, Qt::AlignHCenter | Qt::AlignTop);
     gridMain->addLayout(gridControl, 1, 0, Qt::AlignTop | Qt::AlignHCenter);
     gridMain->addLayout(gridView, 0, 1, 2, 1, Qt::AlignTop | Qt::AlignRight);
@@ -85,7 +85,7 @@ void PultWidget::createControl() {
     btnCopy = new QPushButton("<- " + tr("Copy"));
     btnCopy->setStatusTip(tr("Copy the current CNC position into the according task fields"));
 
-    btnRemain = new QPushButton("<- " + tr("Remain"));
+    btnRemain = new QPushButton("<- " + tr("Remaining"));
     btnRemain->setStatusTip(tr("Calculate the remain to continue moving from the current position"));
     btnRemain->setEnabled(false);
 
@@ -431,11 +431,11 @@ void PultWidget::createView() {
     addStatus(ledFWD, labelFWD);
 
     // ADC
-    labelGap = new QLabel(tr("Discharge Gap") + ": ");
-    labelRev = new QLabel(tr("Reverse Voltage") + ": ");
+    labelGap = new QLabel(tr("Gap voltage") + ": ");
+    labelRev = new QLabel(tr("Reverse voltage") + ": ");
     labelWorkpiece = new QLabel(tr("Workpiece") + ": ");
     labelWire = new QLabel(tr("Wire") + ": ");
-    labelHV = new QLabel(tr("High Voltage") + ": ");
+    labelHV = new QLabel(tr("High voltage") + ": ");
     labelShunt = new QLabel(tr("Shunt") + ": ");
     adcLabels = {labelGap, labelRev, labelWorkpiece, labelWire, labelHV, labelShunt};
     adcValueLabels = {new QLabel, new QLabel, new QLabel, new QLabel, new QLabel, new QLabel};
@@ -500,7 +500,7 @@ void PultWidget::createView() {
     // hSpeed->addStretch();
 
     speedMMM = new QRadioButton(tr("mm/min"));
-    speedUMS = new QRadioButton(tr("um/sec"));
+    speedUMS = new QRadioButton(tr("µm/s"));
 
     groupSpeed = new QGroupBox;
     groupSpeed->setLayout(new QHBoxLayout);

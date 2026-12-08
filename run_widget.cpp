@@ -47,7 +47,7 @@ void RunWidget::createButtons() {
     btnHold->setStatusTip(tr("Holding of stepper motors on/off"));
 
     setButtonsEnabled(1, 0, 0, 1);
-    setButtonsText({tr("Start"), tr("Back"), tr("Cancel")}, {tr("Start cutting"), tr("Go to back"), tr("Cancel program")});
+    setButtonsText({tr("Start"), tr("Back"), tr("Cancel")}, {tr("Start cutting"), tr("Retrace the cut"), tr("Cancel program")});
 
     labelSpeed = new QLabel(tr("Feed rate") + ": ");
 
@@ -65,9 +65,9 @@ void RunWidget::createButtons() {
     hSpeed->addWidget(new QFrame);
 
     speedMMM = new QRadioButton(tr("mm/min"));
-    speedUMS = new QRadioButton(tr("um/sec"));
+    speedUMS = new QRadioButton(tr("µm/s"));
 
-    checkIdle = new QCheckBox(tr("Dry run"));
+    checkIdle = new QCheckBox(tr("Idle run"));
 //    checkIdle->setCheckState(Qt::CheckState::PartiallyChecked); // ?
 
     groupSpeed = new QGroupBox;
@@ -131,8 +131,8 @@ void RunWidget::createState() {
     labelU = new QLabel(R"(<font color=)" + color + R"(>U</font>)");
     labelV = new QLabel(R"(<font color=)" + color + R"(>V</font>)");
 
-    labelTime = new QLabel(R"(<font color=)" + color + R"(>)" + tr("Time") + R"(</font>)");
-    labelETA = new QLabel(R"(<font color=)" + color + R"(>)" + tr("Remain") + R"(</font>)");
+    labelTime = new QLabel(R"(<font color=)" + color + R"(>)" + tr("Elapsed") + R"(</font>)");
+    labelETA = new QLabel(R"(<font color=)" + color + R"(>)" + tr("Time left") + R"(</font>)");
 
     labelEncX = new QLabel(R"(<font color=)" + color + R"(>X</font>)");
     labelEncY = new QLabel(R"(<font color=)" + color + R"(>Y</font>)");
@@ -209,11 +209,11 @@ void RunWidget::createState() {
     addStatus(ledFWD, labelFWD);
 
     // ADC
-    labelGap = new QLabel(tr("Discharge Gap") + ": ");
-    labelRev = new QLabel(tr("Reverse Voltage") + ": ");
+    labelGap = new QLabel(tr("Gap voltage") + ": ");
+    labelRev = new QLabel(tr("Reverse voltage") + ": ");
     labelWorkpiece = new QLabel(tr("Workpiece") + ": ");
     labelWire = new QLabel(tr("Wire") + ": ");
-    labelHV = new QLabel(tr("High Voltage") + ": ");
+    labelHV = new QLabel(tr("High voltage") + ": ");
     labelShunt = new QLabel(tr("Shunt") + ": ");
     adcLabels = {labelGap, labelRev, labelWorkpiece, labelWire, labelHV, labelShunt};
     adcValueLabels = {new QLabel, new QLabel, new QLabel, new QLabel, new QLabel, new QLabel};

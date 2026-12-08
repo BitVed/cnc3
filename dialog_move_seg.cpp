@@ -5,7 +5,7 @@ using namespace std;
 
 MoveSegDialog::MoveSegDialog(const QStringList& list, size_t ctr_num, size_t sel_segs_num, QWidget *parent) : QDialog(parent) {
     labelCtrName = new QLabel(tr("Current contour") + ":");
-    labelCtrValue = new QLabel( (int)ctr_num < list.count() ? list.at(ctr_num) : "Null" );
+    labelCtrValue = new QLabel( (int)ctr_num < list.count() ? list.at(ctr_num) : "None" );
 
     labelSegName = new QLabel(tr("Selected segments") + ":");
     labelSegValue = new QLabel( QString::number(sel_segs_num) );

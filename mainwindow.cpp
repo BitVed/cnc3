@@ -219,7 +219,7 @@ MainWindow::MainWindow(QWidget *parent) :
 //        qDebug() << s;
 //    }
 //    QApplication::setStyle(QStyleFactory::create(QStyleFactory::keys()[1]));
-    labelMeatec = new QLabel(R"(<font color=white><b><h1>)" + tr("Meatec") + R"(</h1></b></font>)");
+    labelMeatec = new QLabel(R"(<font color=white><b><h1>)" + tr("AGELTECH") + R"(</h1></b></font>)");
     labelTitle = new QLabel("File name");
     labelTime = new QLabel;
     showTime();

@@ -11,13 +11,13 @@
 
 SlicingWidget::SlicingWidget(ProgramParam& par, QWidget *parent) : QWidget(parent), par(par) {
     labelTitle = new QLabel(R"(<h1>)" + tr("Slicing") + R"(</h1>)");
-    labelWireD = new QLabel(tr("Wire Diameter"));
-    labelWidth = new QLabel(tr("Stock Width"));
+    labelWireD = new QLabel(tr("Wire diameter"));
+    labelWidth = new QLabel(tr("Stock width"));
     labelSpacing = new QLabel(tr("Clearance"));
-    labelStep = new QLabel(tr("Slice Thickness") + ", " + tr("signed value"));
-    labelStepNum = new QLabel(tr("Number of Slices"));
-    labelSpeedSections = new QLabel(tr("Feed Sections"));
-    labelSpeedAvg = new QLabel(tr("Feed Rate"));
+    labelStep = new QLabel(tr("Slice thickness") + ", " + tr("signed"));
+    labelStepNum = new QLabel(tr("Number of slices"));
+    labelSpeedSections = new QLabel(tr("Feed sections"));
+    labelSpeedAvg = new QLabel(tr("Feed rate"));
 
 //    labels = {labelWireD, labelWidth, labelSpacing, labelSlicingStep, labelStepNum, labelSectionsNum, labelSpeedAvg};
 
@@ -92,7 +92,7 @@ SlicingWidget::SlicingWidget(ProgramParam& par, QWidget *parent) : QWidget(paren
 
     checkPause = new QCheckBox(tr("Pause"));
     numPause = new QSpinBox;
-    numPause->setSuffix(" " + tr("sec"));
+    numPause->setSuffix(" " + tr("s"));
     numPause->setRange(1, 600);
     numPause->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
@@ -108,13 +108,13 @@ SlicingWidget::SlicingWidget(ProgramParam& par, QWidget *parent) : QWidget(paren
 
     //
     btnUndo = new QPushButton(tr("Undo"));
-    btnUndo->setStatusTip(tr("Return last working values"));
+    btnUndo->setStatusTip(tr("Restore previous values"));
 
     btnReset = new QPushButton(tr("Reset"));
-    btnReset->setStatusTip(tr("Set default values"));
+    btnReset->setStatusTip(tr("Restore defaults"));
 
     btnGen = new QPushButton(tr("Generate"));
-    btnGen->setStatusTip(tr("Generate contour"));
+    btnGen->setStatusTip(tr("Generate G-code"));
 
     auto *geometryGroup = new QGroupBox(tr("Geometry"));
     auto *geometry = new QGridLayout(geometryGroup);
@@ -134,7 +134,7 @@ SlicingWidget::SlicingWidget(ProgramParam& par, QWidget *parent) : QWidget(paren
     choices->addWidget(groupAxis, 0, Qt::AlignTop);
     geometry->addLayout(choices, 5, 0, 1, 2);
 
-    auto *cutGroup = new QGroupBox(tr("Cut settings"));
+    auto *cutGroup = new QGroupBox(tr("Cutting settings"));
     auto *cut = new QGridLayout(cutGroup);
     cut->addWidget(labelSpeedAvg, 0, 0);
     cut->addWidget(fnumSpeedAvg, 0, 1);
@@ -160,14 +160,14 @@ SlicingWidget::SlicingWidget(ProgramParam& par, QWidget *parent) : QWidget(paren
     connect(radioRect, &QRadioButton::clicked, this, [&]() {
         labelSpeedSections->setEnabled(false);
         numSpeedSections->setEnabled(false);
-        labelWidth->setText(tr("Stock Width"));
-        labelSpeedAvg->setText(tr("Cutting Speed"));
+        labelWidth->setText(tr("Stock width"));
+        labelSpeedAvg->setText(tr("Feed rate"));
     });
     connect(radioCircle, &QRadioButton::clicked, this, [&]() {
         labelSpeedSections->setEnabled(true);
         numSpeedSections->setEnabled(true);
-        labelWidth->setText(tr("Stock Diameter"));
-        labelSpeedAvg->setText(tr("Average Feed"));
+        labelWidth->setText(tr("Stock diameter"));
+        labelSpeedAvg->setText(tr("Average feed rate"));
     });
 
     connect(btnUndo, &QPushButton::clicked, this, &SlicingWidget::onUndo);
@@ -325,7 +325,7 @@ void SlicingWidget::onGenerate() {
         }
     } catch(const std::exception& ex) {
         qDebug("SlicingWidget::onGenerate>>%s", ex.what());
-        QMessageBox::critical(this, tr("Slicing generate error"), ex.what());
+        QMessageBox::critical(this, tr("Could not generate slices"), ex.what());
     } catch(...) {
         qDebug("SlicingWidget::onGenerate>>%s", std::exception().what());
         QMessageBox::critical(this, tr("Slicing generate error"), std::exception().what());

@@ -100,14 +100,14 @@ void FormRun::setFontPointSize(int pointSize) {
 
 void FormRun::addButtons() {
     m_btnHome = new QPushButton(tr("Home"));
-    m_btnHome->setStatusTip(tr("Go to the Home panel") + "   Alt+H");
+    m_btnHome->setStatusTip(tr("Open Home") + "   Alt+H");
     m_btnHome->setShortcut(QKeySequence("Alt+H"));
 
     m_btnHelp = new QPushButton(tr("Help"));
     m_btnHelp->setStatusTip(tr("Open Help") + "   F1");
     m_btnHelp->setShortcut(QKeySequence::HelpContents);
 
-    m_btnWireBreak = new QPushButton(tr("WB CTRL"));
+    m_btnWireBreak = new QPushButton(tr("Break"));
     m_btnWireBreak->setCheckable(true);
     m_btnWireBreak->setStatusTip(tr("Wire break control on/off"));
     QPalette palButton = m_btnWireBreak->palette();
@@ -131,8 +131,8 @@ void FormRun::addButtons() {
     m_btnHighVolt = new QPushButton;
 #ifndef STONE
     m_btnHighVolt->setCheckable(true);
-    m_btnHighVolt->setText(tr("High Voltage"));
-    m_btnHighVolt->setStatusTip(tr("Enable High Voltage"));
+    m_btnHighVolt->setText(tr("HV"));
+    m_btnHighVolt->setStatusTip(tr("Enable high voltage"));
 #else
     m_btnHighVolt->setEnabled(false);
 #endif
@@ -140,8 +140,8 @@ void FormRun::addButtons() {
 #ifndef STONE
     m_btnLowHighVolt = new QPushButton;
     m_btnLowHighVolt->setCheckable(true);
-    m_btnLowHighVolt->setText(tr("Low High Volt."));
-    m_btnLowHighVolt->setStatusTip(tr("Enable Low High Voltage"));
+    m_btnLowHighVolt->setText(tr("Low HV"));
+    m_btnLowHighVolt->setStatusTip(tr("Enable reduced-voltage mode"));
 #endif
 
     m_btnCurrentDec = new QPushButton;
@@ -312,7 +312,7 @@ void FormRun::createSpinBoxes() {
 
     m_numBoxes = {m_numWireSpeed, m_numWidth, m_numRatio, m_numCurrent};
 
-    m_labelRoll = new QLabel(tr("Wire Speed") + ": ");
+    m_labelRoll = new QLabel(tr("Wire speed") + ": ");
     m_labelRoll->setBuddy(m_numWireSpeed);
     m_labelWidth = new QLabel(tr("Width") + ": ");
     m_labelWidth->setBuddy(m_numWidth);
@@ -487,9 +487,9 @@ bool FormRun::loadGcode() {
         if (pa_size == 0)
             error = tr("Cannot read CNC program array size");
         else if (wrsize > pa_size)
-            error = tr("G-code size is too big");
+            error = tr("G-code exceeds controller capacity");
         else
-            error = tr("Load G-code error");
+            error = tr("Could not load G-code");
 
         m_info += error + "\n";
         m_info += tr("G-code size") + ": " + QString::number(wrsize) + " " + tr("bytes");
@@ -530,7 +530,7 @@ bool FormRun::loadGcode() {
 
         QMessageBox::critical(
             this,
-            tr("Read G-code error"),
+            tr("Could not read G-code"),
             error_text.c_str()
         );
 
@@ -572,7 +572,7 @@ void FormRun::init(bool recovery) {
         if (gsize > pa_size) {
             QMessageBox::critical(
                 this,
-                tr("G-code size is too big"),
+                tr("G-code exceeds controller capacity"),
                 tr("G-code size") + ": " + QString::number(gsize) + " " + tr("bytes") + ". " + tr("CNC program array size") + ": " + QString::number(pa_size) + " " + tr("bytes")
             );
         }
@@ -602,7 +602,7 @@ void FormRun::init(bool recovery) {
                     par.appState.gotoPauseState();
                     updateButtons();
 
-                    m_report.writeLine(tr("G-code is loaded"));
+                    m_report.writeLine(tr("G-code loaded"));
                     par.cnc.imitEna(false);
 
                     if (m_timer) {
@@ -634,7 +634,7 @@ void FormRun::init(bool recovery) {
                     par.cncContext.setValid(false);
                 } else {
                     qDebug("form_run::FormRun::init(true)>>Load G-code error");
-                    m_report.writeLine(tr("Load G-code error"));
+                    m_report.writeLine(tr("Could not load G-code"));
                 }
             }
         }
@@ -697,7 +697,7 @@ void FormRun::_init() {
     m_runWidget->plot(par.workContours, par.swapXY, par.reverseX, par.reverseY, par.showXY);
 
     if (!par.cnc.isOpen())
-        m_info += tr("Error") + ": " + tr("No CNC connection") + "\n";
+        m_info += tr("Error") + ": " + tr("Controller disconnected") + "\n";
 
     m_report.write(m_info);
 }
@@ -740,14 +740,14 @@ QString FormRun::addLineNum(QString txt) {
 }
 
 void FormRun::updateButtons() {
-    const QString statusStartStop   = tr("Start/Stop running");
+    const QString statusStartStop   = tr("Start or stop cutting");
     const QString statusStart       = tr("Start cutting");
     const QString statusStop        = tr("Stop cutting");
 
     switch (par.appState.state()) {
     case AppState::STATES::ST_NONE:
         m_runWidget->setButtonsText({tr("Start"), tr("Back"), tr("Cancel")},
-                                  {statusStart, tr("Go to back"), tr("Cancel program")});
+                                  {statusStart, tr("Retrace the cut"), tr("Cancel program")});
         m_btnHome->setEnabled(true);
 
         if (par.appState.idleRun() || (m_btnWireBreak->isChecked() && m_btnPump->isChecked() && m_btnWireDrive->isChecked()))
@@ -758,7 +758,7 @@ void FormRun::updateButtons() {
         break;
     case AppState::STATES::ST_IDLE:
         m_runWidget->setButtonsText({tr("Start"), tr("Back"), tr("Cancel")},
-                                  {statusStart, tr("Go to back"), tr("Cancel program")});
+                                  {statusStart, tr("Retrace the cut"), tr("Cancel program")});
         m_btnHome->setEnabled(true);
 
         if (par.appState.idleRun() || (m_btnWireBreak->isChecked() && m_btnPump->isChecked() && m_btnWireDrive->isChecked()))
@@ -775,7 +775,7 @@ void FormRun::updateButtons() {
         break;
     case AppState::STATES::ST_PAUSE:
         m_runWidget->setButtonsText({tr("Start"), tr("Back"), tr("Cancel")},
-                                  {statusStart, tr("Go to back"), tr("Cancel program")});
+                                  {statusStart, tr("Retrace the cut"), tr("Cancel program")});
         m_btnHome->setEnabled(false);
 
         if (par.appState.idleRun() || (m_btnWireBreak->isChecked() && m_btnPump->isChecked() && m_btnWireDrive->isChecked()))
@@ -791,7 +791,7 @@ void FormRun::updateButtons() {
         m_btnHome->setEnabled(false);
         break;
     case AppState::STATES::ST_CANCEL:
-        m_runWidget->setButtonsText({"", tr("Shortcut"), "Reset"},
+        m_runWidget->setButtonsText({"", tr("Fast return"), "Reset"},
                                   {statusStartStop, tr("Fast return to start position"), tr("Reset CNC")});
         // m_runWidget->setButtonsEnabled(0,1,1,1); // TODO: Check new MCU firmware. There is no Shortcut
         m_runWidget->setButtonsEnabled(0,0,1,1);
@@ -892,7 +892,7 @@ void FormRun::onBtnStartClicked() {
                 qDebug("form_run::onBtnStartClicked>>Load G-code error");
 
                 m_info.chop(1);
-                m_info += " " + tr("Load G-code error") + "\n";
+                m_info += " " + tr("Could not load G-code") + "\n";
                 m_runWidget->txtMsg->setText(m_info);
 
                 updateButtons();

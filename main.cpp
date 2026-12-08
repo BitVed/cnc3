@@ -44,7 +44,7 @@ int main(int argc, char *argv[]) {
 //    w.setWindowIcon(icon);
 //    w.setWindowIconText(QObject::tr("Ageltech CNC"));
     app.setWindowIcon(icon);
-    app.setApplicationDisplayName(QObject::tr("Ageltech CNC"));
+    app.setApplicationDisplayName(QObject::tr("AGELTECH CNC"));
 //    app.setDesktopFileName(QObject::tr("Ageltech CNC (Run)"));
 
 //    int fontSize = ProgramParam::loadFontSize();

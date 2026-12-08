@@ -261,7 +261,7 @@ bool CncComThread::_write255(uint32_t addr, const std::vector<uint8_t> &bytes) {
         }
 
         if (!m_port || !m_port->isOpen()) {
-            m_lastError = "COM port isn't opened";
+            m_lastError = "Serial port is not open";
             return false;
         }
 
@@ -276,7 +276,7 @@ bool CncComThread::_write255(uint32_t addr, const std::vector<uint8_t> &bytes) {
             int res = m_port->write(reinterpret_cast<const char*>(m_txpack.rawData()) + pos, qint64(m_txpack.rawSize()) - pos);
 
             if (res < 0) {
-                m_lastError = "Port write error";
+                m_lastError = "Serial write failed";
                 return false;
             }
 
@@ -314,26 +314,26 @@ bool CncComThread::_write255(uint32_t addr, const std::vector<uint8_t> &bytes) {
 
                 if (m_rxpack.error()) {
                     switch (m_rxpack.error_code()) {
-                        case 1: m_lastError = "Write acknowledge. Unknown command"; break;
-                        case 2: m_lastError = "Write acknowledge. CRC Error"; break;
-                        case 3: m_lastError = "Write acknowledge. Timeout Error"; break;
-                        default: m_lastError = "Write acknowledge. Unknown Error"; break;
+                        case 1: m_lastError = "Write response: unknown command"; break;
+                        case 2: m_lastError = "Write response: CRC Error"; break;
+                        case 3: m_lastError = "Write response: Timeout"; break;
+                        default: m_lastError = "Write response: unknown error"; break;
                     }                    
                     return false;
                 }
 
                 if (m_rxpack.command() != ComPacket::Command::CMD_WRITE) {
-                    m_lastError = string_format("Write acknowledge. Command error: 0x%x", int(m_rxpack.command()));
+                    m_lastError = string_format("Write response: Command Error: 0x%x", int(m_rxpack.command()));
                     return false;
                 }
 
                 if (m_rxpack.addr() != addr) {
-                    m_lastError = string_format("Write acknowledge. Address error: 0x%x", int(m_rxpack.addr()));
+                    m_lastError = string_format("Write response: Address Error: 0x%x", int(m_rxpack.addr()));
                     return false;
                 }
 
                 if (m_rxpack.size() != bytes.size()) {
-                    m_lastError = string_format("Write acknowledge. Length error: %d", int(m_rxpack.size()));
+                    m_lastError = string_format("Write response: Length Error: %d", int(m_rxpack.size()));
                     return false;
                 }
 
@@ -398,7 +398,7 @@ bool CncComThread::_write255Burst(uint32_t addr, const std::vector<uint8_t> &byt
         }
 
         if (!m_port || !m_port->isOpen()) {
-            m_lastError = "COM port isn't opened";
+            m_lastError = "Serial port is not open";
             return false;
         }
 
@@ -413,7 +413,7 @@ bool CncComThread::_write255Burst(uint32_t addr, const std::vector<uint8_t> &byt
             int res = m_port->write(reinterpret_cast<const char*>(m_txpack.rawData()) + pos, qint64(m_txpack.rawSize()) - pos);
 
             if (res < 0) {
-                m_lastError = "Port write error";
+                m_lastError = "Serial write failed";
                 return false;
             }
             pos += res;
@@ -491,7 +491,7 @@ bool CncComThread::_read255(uint32_t addr, size_t length, ComPacket::Command cmd
         }
 
         if (!m_port || !m_port->isOpen()) {
-            m_lastError = "COM port isn't opened";
+            m_lastError = "Serial port is not open";
             return false;
         }
 
@@ -506,7 +506,7 @@ bool CncComThread::_read255(uint32_t addr, size_t length, ComPacket::Command cmd
             int res = m_port->write(reinterpret_cast<const char*>(m_txpack.rawData()) + pos, qint64(m_txpack.rawSize()) - pos);
 
             if (res < 0) {
-                m_lastError = "Port write error";
+                m_lastError = "Serial write failed";
                 return false;
             }
 
@@ -553,26 +553,26 @@ bool CncComThread::_read255(uint32_t addr, size_t length, ComPacket::Command cmd
 
                 if (m_rxpack.error()) {
                     switch (m_rxpack.error_code()) {
-                        case 1: m_lastError = "Read acknowledge. Unknown command"; break;
-                        case 2: m_lastError = "Read acknowledge. CRC Error"; break;
-                        case 3: m_lastError = "Read acknowledge. Timeout Error"; break;
-                        default: m_lastError = "Read acknowledge. Unknown Error"; break;
+                        case 1: m_lastError = "Read response: unknown command"; break;
+                        case 2: m_lastError = "Read response: CRC Error"; break;
+                        case 3: m_lastError = "Read response: Timeout"; break;
+                        default: m_lastError = "Read response: unknown Error"; break;
                     }
                     return false;
                 }
 
                 if (m_rxpack.command() != cmd) {
-                    m_lastError = string_format("Read acknowledge. Command Error: 0x%x", int(m_rxpack.command()));
+                    m_lastError = string_format("Read response: Command Error: 0x%x", int(m_rxpack.command()));
                     return false;
                 }
 
                 if (m_rxpack.addr() != addr) {
-                    m_lastError = string_format("Read acknowledge. Address Error: 0x%x", int(m_rxpack.addr()));
+                    m_lastError = string_format("Read response: Address Error: 0x%x", int(m_rxpack.addr()));
                     return false;
                 }
 
                 if (m_rxpack.size() != length) {
-                    m_lastError = string_format("Read acknowledge. Length Error: %d", int(m_rxpack.size()));
+                    m_lastError = string_format("Read response: Length Error: %d", int(m_rxpack.size()));
                     return false;
                 }
 
@@ -635,7 +635,7 @@ bool CncComThread::_readBurstReq(uint32_t addr, size_t length) {
         int res = m_port->write(reinterpret_cast<const char*>(m_txpack.rawData()) + pos, qint64(m_txpack.rawSize()) - pos);
 
         if (res < 0) {
-            m_lastError = "Port write error";
+            m_lastError = "Serial write failed";
             return false;
         }
 
@@ -697,17 +697,17 @@ bool CncComThread::readBurstPacket(ComPacket& rxd) {
 
             if (rxd.error()) {
                 switch (rxd.error_code()) {
-                    case 1: m_lastError = "Read acknowledge. Unknown command"; break;
-                    case 2: m_lastError = "Read acknowledge. CRC Error"; break;
-                    case 3: m_lastError = "Read acknowledge. Timeout Error"; break;
-                    default: m_lastError = "Read acknowledge. Unknown Error"; break;
+                    case 1: m_lastError = "Read response: unknown command"; break;
+                    case 2: m_lastError = "Read response: CRC Error"; break;
+                    case 3: m_lastError = "Read response: Timeout"; break;
+                    default: m_lastError = "Read response: unknown error"; break;
                 }
 
                 return false;
             }
 
             if (rxd.command() != ComPacket::Command::CMD_READ_BURST) {
-                m_lastError = string_format("Read acknowledge. Command Error: 0x%x", int(rxd.command()));
+                m_lastError = string_format("Read response: Command Error: 0x%x", int(rxd.command()));
                 return false;
             }
 
