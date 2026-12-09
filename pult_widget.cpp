@@ -255,46 +255,16 @@ void PultWidget::createControl() {
 }
 
 void PultWidget::createView() {
-    QLabel* labelX = new QLabel(R"(<font color=blue>X</font>)");
-    QLabel* labelY = new QLabel(R"(<font color=blue>Y</font>)");
-    QLabel* labelU = new QLabel(R"(<font color=blue>U</font>)");
-    QLabel* labelV = new QLabel(R"(<font color=blue>V</font>)");
-    QLabel* labelX2 = new QLabel(labelX->text());
-    QLabel* labelY2 = new QLabel(labelY->text());
-    QLabel* labelU2 = new QLabel(labelU->text());
-    QLabel* labelV2 = new QLabel(labelV->text());
-    QLabel* labelX3 = new QLabel(labelX->text());
-    QLabel* labelY3 = new QLabel(labelY->text());
-    QLabel* labelX4 = new QLabel(labelX->text());
-    QLabel* labelY4 = new QLabel(labelY->text());
-
-    QLabel* labelSpace = new QLabel("  ");
-
-    QLabel* labelMotor = new QLabel(tr("Motor"));
-    QLabel* labelEncoder = new QLabel(tr("Encoder"));
-    QLabel* labelMM = new QLabel(tr("mm"));
-    QLabel* labelSteps = new QLabel(tr("steps"));
-    QLabel* labelMM2 = new QLabel(labelMM->text());
-    QLabel* labelSteps2 = new QLabel(labelSteps->text());
-
-    posLabels = {
-        new QLabel, new QLabel, new QLabel, new QLabel,
-        new QLabel, new QLabel, new QLabel, new QLabel,
-        new QLabel, new QLabel,
-        new QLabel, new QLabel,
-        labelX, labelY, labelU, labelV,
-        labelX2, labelY2, labelU2, labelV2,
-        labelX3, labelY3, labelX4, labelY4,
-        labelSpace,
-        labelMotor, labelEncoder
-    };
-
-    posLabelsSmall = {
-        labelMM, labelSteps, labelMM2, labelSteps2
-    };
-
-    for (size_t i = 0; i < 12 && i < posLabels.size(); i++)
-        setMotorView(i, 0);
+    // Position values are indexed by setMotorView() and setEncoderView().
+    for (int i = 0; i < 12; ++i) {
+        auto *value = new QLabel(this);
+        value->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        value->setStyleSheet(QStringLiteral(
+            "background-color: palette(base); border: 1px solid palette(mid);"
+            "padding: 0px 8px;"));
+        value->hide();
+        posLabels.push_back(value);
+    }
 
     // Limit Switches
 #ifdef STONE
@@ -453,69 +423,57 @@ void PultWidget::createView() {
     // Layout
     gridView = new QGridLayout;
 
-    // gridView->addWidget(labelMotor, 0, 0, 1, 5, Qt::AlignHCenter);
-    gridView->addWidget(labelMM, 1, 1, Qt::AlignHCenter);
-    gridView->addWidget(labelSteps, 1, 4, Qt::AlignHCenter);
+    auto *coordinates = new QGridLayout;
+    coordinates->setHorizontalSpacing(12);
+    auto addUnits = [&](int row) {
+        auto *mm = new QLabel(tr("mm"));
+        auto *steps = new QLabel(tr("steps"));
+        posLabelsSmall.push_back(mm);
+        posLabelsSmall.push_back(steps);
+        coordinates->addWidget(mm, row, 1, Qt::AlignHCenter);
+        coordinates->addWidget(steps, row, 2, Qt::AlignHCenter);
+    };
+    auto addAxis = [&](int row, const QString &axis, int mmIndex, int stepsIndex) {
+        auto *name = new QLabel("<font color=blue>" + axis + "</font>");
+        posLabels.push_back(name);
+        coordinates->addWidget(name, row, 0, Qt::AlignLeft);
+        coordinates->addWidget(posLabels[mmIndex], row, 1);
+        coordinates->addWidget(posLabels[stepsIndex], row, 2);
+        posLabels[mmIndex]->show();
+        posLabels[stepsIndex]->show();
+    };
 
-    gridView->addWidget(labelX, 2, 0);
-    gridView->addWidget(posLabels[0], 2, 1, Qt::AlignRight);
-    gridView->addWidget(labelSpace, 2, 2);
-
-    gridView->addWidget(labelY, 3, 0);
-    gridView->addWidget(posLabels[1], 3, 1, Qt::AlignRight);
-
-    gridView->addWidget(labelX2, 2, 3);
-    gridView->addWidget(posLabels[4], 2, 4, Qt::AlignRight);
-
-    gridView->addWidget(labelY2, 3, 3);
-    gridView->addWidget(posLabels[5], 3, 4, Qt::AlignRight);
-
+    addUnits(0);
+    addAxis(1, "X", 0, 4);
+    addAxis(2, "Y", 1, 5);
 #ifndef STONE
-    gridView->addWidget(labelU, 4, 0);
-    gridView->addWidget(posLabels[2], 4, 1, Qt::AlignRight);
-
-    gridView->addWidget(labelV, 5, 0);
-    gridView->addWidget(posLabels[3], 5, 1, Qt::AlignRight);
-
-    gridView->addWidget(labelU2, 4, 3);
-    gridView->addWidget(posLabels[6], 4, 4, Qt::AlignRight);
-
-    gridView->addWidget(labelV2, 5, 3);
-    gridView->addWidget(posLabels[7], 5, 4, Qt::AlignRight);
-
-    gridView->addWidget(labelEncoder, 6, 0, 1, 5, Qt::AlignHCenter);
-    gridView->addWidget(labelMM2, 7, 1, Qt::AlignHCenter);
-    gridView->addWidget(labelSteps2, 7, 4, Qt::AlignHCenter);
-
-    gridView->addWidget(labelX3, 8, 0);
-    gridView->addWidget(posLabels[8], 8, 1, Qt::AlignRight);
-
-    gridView->addWidget(labelY3, 9, 0);
-    gridView->addWidget(posLabels[9], 9, 1, Qt::AlignRight);
-
-    gridView->addWidget(labelX4, 8, 3);
-    gridView->addWidget(posLabels[10], 8, 4, Qt::AlignRight);
-
-    gridView->addWidget(labelY4, 9, 3);
-    gridView->addWidget(posLabels[11], 9, 4, Qt::AlignRight);
+    addAxis(3, "U", 2, 6);
+    addAxis(4, "V", 3, 7);
+    auto *encoder = new QLabel(tr("Encoder"));
+    posLabels.push_back(encoder);
+    coordinates->addWidget(encoder, 5, 0, 1, 3, Qt::AlignHCenter);
+    addUnits(6);
+    addAxis(7, "X", 8, 10);
+    addAxis(8, "Y", 9, 11);
 #endif
-
-    // gridView->addLayout(gridLS, 10, 0, 1, 5, Qt::AlignRight);
+    gridView->addLayout(coordinates, 0, 0, Qt::AlignRight);
 
     QWidget* statusPanel = new QWidget(this);
     gridLS->setContentsMargins(0, 0, 0, 0);
     statusPanel->setLayout(gridLS);
     statusPanel->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
 
-    gridView->addWidget(statusPanel, 10, 0, 1, 5, Qt::AlignRight);
+    gridView->addWidget(statusPanel, 1, 0, Qt::AlignRight);
 
 #ifndef STONE
-    gridView->addLayout(gridAdc, 11, 0, 1, 5, Qt::AlignRight);
+    gridView->addLayout(gridAdc, 2, 0, Qt::AlignRight);
 #endif
 
-    gridView->addItem(new QSpacerItem(32, 32, QSizePolicy::Preferred, QSizePolicy::Expanding), 12, 0, 1, 5);
+    gridView->addItem(new QSpacerItem(32, 32, QSizePolicy::Preferred, QSizePolicy::Expanding), 3, 0);
 
     gridButton = new QGridLayout;
+    gridButton->setColumnStretch(0, 1);
+    gridButton->setColumnStretch(1, 1);
     gridButton->addWidget(btnStart, 0, 0, 1, 2);
     gridButton->addWidget(btnReverse, 1, 0);
     gridButton->addWidget(btnCancel, 1, 1);
@@ -523,7 +481,7 @@ void PultWidget::createView() {
     gridButton->addLayout(hSpeed, 3, 0, 1, 2);
     gridButton->addWidget(groupFeedRate, 4, 0, 1, 2);
 
-    gridView->addLayout(gridButton, 13, 0, 1, 5, Qt::AlignRight | Qt::AlignBottom);
+    gridView->addLayout(gridButton, 4, 0, Qt::AlignBottom);
 
     gridView->setSizeConstraint(QLayout::SetFixedSize);
 
@@ -867,7 +825,7 @@ void PultWidget::setFontPointSize(int pointSize) {
     }
 
     for (QLabel* lbl: posLabelsSmall)
-        setFontPointSize(lbl, pointSize * 0.8);
+        setFontPointSize(lbl, pointSize);
 
     for (QLabel* o: ledLabels) {
 #ifdef STONE
