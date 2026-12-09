@@ -624,7 +624,7 @@ void Cnc::initialContext(const cnc_context_t& ctx) {
     writeCurrentIndex(ctx.field.current_index);
     writePulseWidth(ctx.field.pulse_width);
     writePulseRatio(ctx.field.pulse_ratio);
-    writeSpeed( WireSpeed::TtoSpeed(ctx.field.T) );
+    writeSpeed( FeedRate::TtoSpeed(ctx.field.T) );
 
     writeEncXYEna( ctx.field.enc_ena );
 }
@@ -933,7 +933,7 @@ bool Cnc::writePulseRatio(unsigned value) { return writeUInt32(ADDR::PULSE_RATIO
 
 // value - mm/min
 bool Cnc::writeSpeed(float value) { return writeFloat(ADDR::SPEED, value); }
-bool Cnc::writeSpeed(const WireSpeed& value) { return writeSpeed( float(value.getMMM()) ); }
+bool Cnc::writeSpeed(const FeedRate& value) { return writeSpeed( float(value.getMMM()) ); }
 
 // mm
 bool Cnc::writeStep(float value) { return writeFloat(ADDR::STEP, value); }

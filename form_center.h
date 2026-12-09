@@ -29,7 +29,7 @@ class FormCenter : public QWidget {
     QGridLayout* gridButtons;
     QVBoxLayout* mainLayout;
 
-    WireSpeed::Mode wireSpeedMode;
+    FeedRate::Mode wireSpeedMode;
 
     auxItems::Reporter report;
 

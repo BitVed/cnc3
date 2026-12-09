@@ -7,7 +7,7 @@
 using namespace std;
 
 FormPult::FormPult(ProgramParam& par, QWidget *parent) :
-    QWidget(parent), par(par), m_cncReaderEna(false), m_adcEnable(false), cutStateAbortReq(false), wireSpeedMode(WireSpeed::Mode::MMM)
+    QWidget(parent), par(par), m_cncReaderEna(false), m_adcEnable(false), cutStateAbortReq(false), feedRateMode(FeedRate::Mode::MMM)
 {
     this->setObjectName(tr("Manual control"));
     pultWidget = new PultWidget;
@@ -261,8 +261,8 @@ void FormPult::createButtonLayout() {
 
     nums = {numWireSpeed, numCurrent, numWidth, numRatio};
 
-    labelRoll = new QLabel(tr("Wire speed") + ": ");
-    labelRoll->setBuddy(numWireSpeed);
+    labelWireSpeed = new QLabel(tr("Wire speed") + ": ");
+    labelWireSpeed->setBuddy(numWireSpeed);
     labelWidth = new QLabel(tr("Width") + ": ");
     labelWidth->setBuddy(numWidth);
     labelRatio = new QLabel(tr("Ratio") + ": ");
@@ -270,16 +270,16 @@ void FormPult::createButtonLayout() {
     labelCurrent = new QLabel(tr("Current") + ": ");
     labelCurrent->setBuddy(numCurrent);
 
-    labels = {labelRoll, labelWidth, labelRatio, labelCurrent};
+    labels = {labelWireSpeed, labelWidth, labelRatio, labelCurrent};
 
-    groupRoll = new QGroupBox;
+    groupWireSpeed = new QGroupBox;
     groupWidth = new QGroupBox;
     groupRatio = new QGroupBox;
     groupCurrent = new QGroupBox;
 
-    groupRoll->setLayout(new QHBoxLayout);
-    groupRoll->layout()->addWidget(labelRoll);
-    groupRoll->layout()->addWidget(numWireSpeed);
+    groupWireSpeed->setLayout(new QHBoxLayout);
+    groupWireSpeed->layout()->addWidget(labelWireSpeed);
+    groupWireSpeed->layout()->addWidget(numWireSpeed);
 
     groupWidth->setLayout(new QHBoxLayout);
     groupWidth->layout()->addWidget(labelWidth);
@@ -296,9 +296,9 @@ void FormPult::createButtonLayout() {
     gridButtons = new QGridLayout;
 
 #ifdef STONE
-    gridButtons->addWidget(groupRoll, 0, 4, 1, 2);
+    gridButtons->addWidget(groupWireSpeed, 0, 4, 1, 2);
 #else
-    gridButtons->addWidget(groupRoll, 0, 3, 1, 2);
+    gridButtons->addWidget(groupWireSpeed, 0, 3, 1, 2);
 
     gridButtons->addWidget(groupCurrent, 0, 6, 1, 2);
     gridButtons->addWidget(groupWidth, 0, 8, 1, 2);
@@ -311,11 +311,11 @@ void FormPult::createButtonLayout() {
     connect(numCurrent, QOverload<int>::of(&QSpinBox::valueChanged), this, [=](int x) { par.cnc.writeCurrentIndex(static_cast<unsigned>(x)); });
 
     //
-    WireSpeed speed;
-    pultWidget->numSpeed->setDecimals(2);
-    pultWidget->numSpeed->setSingleStep(0.01);
-    pultWidget->numSpeed->setRange(speed.min(), speed.max());
-    pultWidget->numSpeed->setValue(speed.get());
+    FeedRate speed;
+    pultWidget->numFeedRate->setDecimals(2);
+    pultWidget->numFeedRate->setSingleStep(0.01);
+    pultWidget->numFeedRate->setRange(speed.min(), speed.max());
+    pultWidget->numFeedRate->setValue(speed.get());
 
     // don't work, because speed was written into FPGA
 //    connect(pultWidget->numSpeed, QOverload<double>::of(&QDoubleSpinBox::valueChanged), [=](double x) {
@@ -324,41 +324,41 @@ void FormPult::createButtonLayout() {
 //    });
 
 #ifdef STONE
-    pultWidget->numSpeed->setKeyboardTracking(false);
+    pultWidget->numFeedRate->setKeyboardTracking(false);
 
-    connect(pultWidget->numSpeed, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double) {
+    connect(pultWidget->numFeedRate, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [this](double) {
             onStoneFeedRateChanged();
     });
 #endif
 
-    connect(pultWidget->speedMMM, &QRadioButton::clicked, this, [&]() {
+    connect(pultWidget->feedRateMMM, &QRadioButton::clicked, this, [&]() {
 #ifdef STONE
-        const QSignalBlocker blocker(pultWidget->numSpeed);
+        const QSignalBlocker blocker(pultWidget->numFeedRate);
 #endif
 
-        if (wireSpeedMode != WireSpeed::Mode::MMM) {
-            WireSpeed speed(pultWidget->numSpeed->value(), wireSpeedMode);
-            wireSpeedMode = WireSpeed::Mode::MMM;
-            speed.changeMode(wireSpeedMode);
-            pultWidget->numSpeed->setDecimals(2);
-            pultWidget->numSpeed->setSingleStep(0.01);
-            pultWidget->numSpeed->setRange(speed.min(), speed.max());
-            pultWidget->numSpeed->setValue(speed.get());
+        if (feedRateMode != FeedRate::Mode::MMM) {
+            FeedRate feedRate(pultWidget->numFeedRate->value(), feedRateMode);
+            feedRateMode = FeedRate::Mode::MMM;
+            feedRate.changeMode(feedRateMode);
+            pultWidget->numFeedRate->setDecimals(2);
+            pultWidget->numFeedRate->setSingleStep(0.01);
+            pultWidget->numFeedRate->setRange(feedRate.min(), feedRate.max());
+            pultWidget->numFeedRate->setValue(feedRate.get());
         }
     });
-    connect(pultWidget->speedUMS, &QRadioButton::clicked, this, [&]() {
+    connect(pultWidget->feedRateUMS, &QRadioButton::clicked, this, [&]() {
 #ifdef STONE
-        const QSignalBlocker blocker(pultWidget->numSpeed);
+        const QSignalBlocker blocker(pultWidget->numFeedRate);
 #endif
 
-        if (wireSpeedMode != WireSpeed::Mode::UMS) {
-            WireSpeed speed(pultWidget->numSpeed->value(), wireSpeedMode);
-            wireSpeedMode = WireSpeed::Mode::UMS;
-            speed.changeMode(wireSpeedMode);
-            pultWidget->numSpeed->setDecimals(1);
-            pultWidget->numSpeed->setSingleStep(0.1);
-            pultWidget->numSpeed->setRange(speed.min(), speed.max());
-            pultWidget->numSpeed->setValue(speed.get());            
+        if (feedRateMode != FeedRate::Mode::UMS) {
+            FeedRate feedRate(pultWidget->numFeedRate->value(), feedRateMode);
+            feedRateMode = FeedRate::Mode::UMS;
+            feedRate.changeMode(feedRateMode);
+            pultWidget->numFeedRate->setDecimals(1);
+            pultWidget->numFeedRate->setSingleStep(0.1);
+            pultWidget->numFeedRate->setRange(feedRate.min(), feedRate.max());
+            pultWidget->numFeedRate->setValue(feedRate.get());
         }
     });
 
@@ -561,8 +561,8 @@ void FormPult::readCutState() {
             else
                 numCurrent->setValue(ctx.currentIndex());
 
-            WireSpeed speed( ctx.speed() );
-            speed.changeMode(wireSpeedMode);
+            FeedRate speed( ctx.speed() );
+            speed.changeMode(feedRateMode);
 
 //            if (speed.get() < speed.min()) {
 //                pultWidget->numSpeed->setValue(speed.min());

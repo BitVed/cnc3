@@ -49,18 +49,18 @@ void RunWidget::createButtons() {
     setButtonsEnabled(1, 0, 0, 1);
     setButtonsText({tr("Start"), tr("Back"), tr("Cancel")}, {tr("Start cutting"), tr("Retrace the cut"), tr("Cancel program")});
 
-    labelSpeed = new QLabel(tr("Feed rate") + ": ");
+    labelFeedRate = new QLabel(tr("Feed rate") + ": ");
 
-    numSpeed = new QDoubleSpinBox;
-    numSpeed->setAccelerated(true);
-    numSpeed->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
+    numFeedRate = new QDoubleSpinBox;
+    numFeedRate->setAccelerated(true);
+    numFeedRate->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
 
-    btnSpeed = new QPushButton(tr("Enter"));
-    btnSpeed->setStatusTip(tr("Enter feed rate"));
+    btnFeedRate = new QPushButton(tr("Enter"));
+    btnFeedRate->setStatusTip(tr("Enter feed rate"));
 
     QHBoxLayout* hSpeed = new QHBoxLayout();
-    hSpeed->addWidget(labelSpeed);
-    hSpeed->addWidget(numSpeed);
+    hSpeed->addWidget(labelFeedRate);
+    hSpeed->addWidget(numFeedRate);
 //    hSpeed->addWidget(btnSpeed);
     hSpeed->addWidget(new QFrame);
 
@@ -70,12 +70,12 @@ void RunWidget::createButtons() {
     checkIdle = new QCheckBox(tr("Idle run"));
 //    checkIdle->setCheckState(Qt::CheckState::PartiallyChecked); // ?
 
-    groupSpeed = new QGroupBox;
-    groupSpeed->setLayout(new QHBoxLayout);
-    groupSpeed->layout()->addWidget(speedMMM);
-    groupSpeed->layout()->addWidget(speedUMS);
+    groupFeedRate = new QGroupBox;
+    groupFeedRate->setLayout(new QHBoxLayout);
+    groupFeedRate->layout()->addWidget(speedMMM);
+    groupFeedRate->layout()->addWidget(speedUMS);
 
-    groupSpeed->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    groupFeedRate->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     speedMMM->click();
 
     gridButton = new QGridLayout;
@@ -84,13 +84,13 @@ void RunWidget::createButtons() {
     gridButton->addWidget(btnCancel, 1, 1);
     gridButton->addWidget(btnHold, 2, 0, 1, 2);
     gridButton->addLayout(hSpeed, 3, 0, 1, 2);
-    gridButton->addWidget(groupSpeed, 4, 0, 1, 2);
+    gridButton->addWidget(groupFeedRate, 4, 0, 1, 2);
     gridButton->addWidget(checkIdle, 5, 0, 1, 2);
 
     //
-    buttons = {btnStart, btnReverse, btnCancel, btnHold, btnSpeed};
-    labels = {labelSpeed};
-    nums = {numSpeed};
+    buttons = {btnStart, btnReverse, btnCancel, btnHold, btnFeedRate};
+    labels = {labelFeedRate};
+    nums = {numFeedRate};
     radio = {speedMMM, speedUMS};
 }
 

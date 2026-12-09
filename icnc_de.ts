@@ -3134,6 +3134,26 @@
 <context>
     <name>PultWidget</name>
     <message>
+        <source>Axis commands</source>
+        <translation>Achsbefehle</translation>
+    </message>
+    <message>
+        <source>Input units</source>
+        <translation>Eingabeeinheiten</translation>
+    </message>
+    <message>
+        <source>Move by (Δ)</source>
+        <translation>Verfahrweg (Δ)</translation>
+    </message>
+    <message>
+        <source>Set position</source>
+        <translation>Position setzen</translation>
+    </message>
+    <message>
+        <source>Manual control</source>
+        <translation>Manuelle Steuerung</translation>
+    </message>
+    <message>
         <location filename="pult_widget.cpp" line="23" />
         <source>Manual</source>
         <translation>Handbetrieb</translation>

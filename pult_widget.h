@@ -30,10 +30,10 @@ public:
     QRadioButton *moveMM = nullptr, *moveSteps = nullptr;
     QGroupBox *groupMmSteps = nullptr;
 
-    QLabel *labelSpeed = nullptr;
-    QDoubleSpinBox *numSpeed = nullptr;
-    QRadioButton *speedMMM = nullptr, *speedUMS = nullptr;
-    QGroupBox *groupSpeed = nullptr;
+    QLabel *labelFeedRate = nullptr;
+    QDoubleSpinBox *numFeedRate = nullptr;
+    QRadioButton *feedRateMMM = nullptr, *feedRateUMS = nullptr;
+    QGroupBox *groupFeedRate = nullptr;
 
     QPushButton *btnCancel = nullptr, *btnHold = nullptr;
     QGridLayout *gridButton = nullptr;
@@ -82,7 +82,7 @@ private:
     void createScale();
     void createButtons();
 
-    static QGroupBox* groupLabelNum(QLabel* label, QDoubleSpinBox* num);
+    void createAxisLayout();
 
 public:
     explicit PultWidget(QWidget *parent = nullptr);

@@ -29,7 +29,7 @@ class CenterWidget : public QWidget {
 
     QVector<QPointF> m_pts;
 
-    static void changeSpinBoxSpeed(QDoubleSpinBox*& fnumSpeed, WireSpeed::Mode cur_mode, WireSpeed::Mode new_mode);
+    static void changeSpinBoxSpeed(QDoubleSpinBox*& fnumSpeed, FeedRate::Mode cur_mode, FeedRate::Mode new_mode);
     static QLayout* hboxLabelNum(QLabel* label, QAbstractSpinBox* num);
     void tweakPlot();
     double calcPlotStep(double min, double max, size_t n);
@@ -72,7 +72,7 @@ public:
 
     QTextEdit *txtMsg;
 
-    WireSpeed::Mode wireSpeedMode;
+    FeedRate::Mode wireSpeedMode;
 
     void setFontPointSize(QWidget* widget, int pointSize);
     void setFontPointSize(int pointSize);

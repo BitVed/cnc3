@@ -64,7 +64,7 @@ CenterWidget::CenterWidget(QWidget *parent): QWidget(parent), plotView(QwtPlotVi
     labelRollback->setBuddy(fnumRollback);
 
     // Speed
-    WireSpeed speed(0, WireSpeed::Mode::UMS);
+    FeedRate speed(0, FeedRate::Mode::UMS);
 
     labelCoarseSpeed = new QLabel(tr("Coarse speed") + ": ");
     fnumCoarseSpeed = new QDoubleSpinBox;
@@ -312,19 +312,19 @@ CenterWidget::CenterWidget(QWidget *parent): QWidget(parent), plotView(QwtPlotVi
 //    });
 
     connect(speedMMM, &QRadioButton::clicked, this, [&]() {
-        if (wireSpeedMode != WireSpeed::Mode::MMM) {
-            changeSpinBoxSpeed(fnumSpeed, wireSpeedMode, WireSpeed::Mode::MMM);
-            changeSpinBoxSpeed(fnumCoarseSpeed, wireSpeedMode, WireSpeed::Mode::MMM);
-            changeSpinBoxSpeed(fnumFineSpeed, wireSpeedMode, WireSpeed::Mode::MMM);
-            wireSpeedMode = WireSpeed::Mode::MMM;
+        if (wireSpeedMode != FeedRate::Mode::MMM) {
+            changeSpinBoxSpeed(fnumSpeed, wireSpeedMode, FeedRate::Mode::MMM);
+            changeSpinBoxSpeed(fnumCoarseSpeed, wireSpeedMode, FeedRate::Mode::MMM);
+            changeSpinBoxSpeed(fnumFineSpeed, wireSpeedMode, FeedRate::Mode::MMM);
+            wireSpeedMode = FeedRate::Mode::MMM;
         }
     });
     connect(speedUMS, &QRadioButton::clicked, this, [&]() {
-        if (wireSpeedMode != WireSpeed::Mode::UMS) {
-            changeSpinBoxSpeed(fnumSpeed, wireSpeedMode, WireSpeed::Mode::UMS);
-            changeSpinBoxSpeed(fnumCoarseSpeed, wireSpeedMode, WireSpeed::Mode::UMS);
-            changeSpinBoxSpeed(fnumFineSpeed, wireSpeedMode, WireSpeed::Mode::UMS);
-            wireSpeedMode = WireSpeed::Mode::UMS;
+        if (wireSpeedMode != FeedRate::Mode::UMS) {
+            changeSpinBoxSpeed(fnumSpeed, wireSpeedMode, FeedRate::Mode::UMS);
+            changeSpinBoxSpeed(fnumCoarseSpeed, wireSpeedMode, FeedRate::Mode::UMS);
+            changeSpinBoxSpeed(fnumFineSpeed, wireSpeedMode, FeedRate::Mode::UMS);
+            wireSpeedMode = FeedRate::Mode::UMS;
         }
     });
 
@@ -358,14 +358,14 @@ CenterWidget::CenterWidget(QWidget *parent): QWidget(parent), plotView(QwtPlotVi
 //    radioMode1R->click();
 }
 
-void CenterWidget::changeSpinBoxSpeed(QDoubleSpinBox*& fnumSpeed, WireSpeed::Mode cur_mode, WireSpeed::Mode new_mode) {
+void CenterWidget::changeSpinBoxSpeed(QDoubleSpinBox*& fnumSpeed, FeedRate::Mode cur_mode, FeedRate::Mode new_mode) {
     if (new_mode == cur_mode)
         return;
 
     switch (new_mode) {
-    case WireSpeed::Mode::MMM: {
-        WireSpeed speed(fnumSpeed->value(), WireSpeed::Mode::UMS);
-        speed.changeMode(WireSpeed::Mode::MMM);
+    case FeedRate::Mode::MMM: {
+        FeedRate speed(fnumSpeed->value(), FeedRate::Mode::UMS);
+        speed.changeMode(FeedRate::Mode::MMM);
         fnumSpeed->setDecimals(2);
         fnumSpeed->setSingleStep(0.01);
         fnumSpeed->setRange(speed.min(), speed.max());
@@ -374,9 +374,9 @@ void CenterWidget::changeSpinBoxSpeed(QDoubleSpinBox*& fnumSpeed, WireSpeed::Mod
     }
         break;
 
-    case WireSpeed::Mode::UMS: {
-        WireSpeed speed(fnumSpeed->value(), WireSpeed::Mode::MMM);
-        speed.changeMode(WireSpeed::Mode::UMS);
+    case FeedRate::Mode::UMS: {
+        FeedRate speed(fnumSpeed->value(), FeedRate::Mode::MMM);
+        speed.changeMode(FeedRate::Mode::UMS);
         fnumSpeed->setDecimals(1);
         fnumSpeed->setSingleStep(0.1);
         fnumSpeed->setRange(speed.min(), speed.max());
@@ -477,7 +477,7 @@ void CenterWidget::setAdc(const cnc_adc_volt_t &adc) {
 
 // mm/min
 void CenterWidget::setSpeed(double F) {
-    WireSpeed speed(F);
+    FeedRate speed(F);
     speed.changeMode(wireSpeedMode);
 
     if (speed.get() < speed.min()) {

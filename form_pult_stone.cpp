@@ -25,8 +25,7 @@ bool validScale(double value)
 
 bool validPosition(int64_t value)
 {
-    return value >= std::numeric_limits<int32_t>::min()
-        && value <= std::numeric_limits<int32_t>::max();
+    return value >= std::numeric_limits<int32_t>::min() && value <= std::numeric_limits<int32_t>::max();
 }
 
 } // namespace
@@ -108,9 +107,7 @@ void FormPult::on_btnMove_clicked(bool dir)
         const int64_t targetX = int64_t(ctx.x()) + nx;
         const int64_t targetY = int64_t(ctx.y()) + ny;
 
-        if (!validPosition(targetX) ||
-            !validPosition(targetY))
-        {
+        if (!validPosition(targetX) || !validPosition(targetY)) {
             reportError(tr("Target position is out of range"));
             return;
         }
@@ -125,14 +122,12 @@ void FormPult::on_btnMove_clicked(bool dir)
         // Feed rate in mm/min
         const double requestedSpeed = pultWidget->speed();
 
-        if (!std::isfinite(requestedSpeed) ||
-            requestedSpeed <= 0.0)
-        {
+        if (!std::isfinite(requestedSpeed) || requestedSpeed <= 0.0) {
             reportError(tr("Invalid movement speed"));
             return;
         }
 
-        const WireSpeed wireSpeed(requestedSpeed);
+        const FeedRate wireSpeed(requestedSpeed);
         const double speed = wireSpeed.getMMM();
 
         // Temporary G-code, using the existing GFrame generator.
@@ -204,10 +199,7 @@ void FormPult::on_btnMove_clicked(bool dir)
         // If communication fails, the request may nevertheless
         // have reached the MCU. Do not retry automatically.
         if (!par.cnc.runReq()) {
-            reportError(
-                tr("CNC start request failed. "
-                   "Check CNC state or press Cancel.")
-            );
+            reportError(tr("CNC start request failed. Check CNC state or press Cancel."));
             return;
         }
 
@@ -228,16 +220,14 @@ void FormPult::onStoneFeedRateChanged()
         return;
 
     try {
-        const WireSpeed speed(value);
+        const FeedRate feedRate(value);
 
-        if (!par.cnc.writeSpeed(speed)) {
+        if (!par.cnc.writeSpeed(feedRate)) {
             qWarning() << "Pult: Cannot change CNC speed";
 
-            pultWidget->numSpeed->setToolTip(
-                tr("CNC speed update failed")
-            );
+            pultWidget->numFeedRate->setToolTip(tr("CNC feed rate update failed"));
         } else {
-            pultWidget->numSpeed->setToolTip(QString());
+            pultWidget->numFeedRate->setToolTip(QString());
         }
 
     } catch (...) {
@@ -261,15 +251,13 @@ void FormPult::updateStoneMotion(const CncContext& ctx)
 
         // Enable live feed adjustment only after the
         // G1 frame has actually started.
-        m_stoneMoving =
-            m_stoneActive &&
-            ctx.cncState() == cnc_state_t::ST_SEGMENT;
+        m_stoneMoving = m_stoneActive && ctx.cncState() == cnc_state_t::ST_SEGMENT;
 
         controlsEnable(false);
 
-        pultWidget->numSpeed->setEnabled(m_stoneMoving);
-        pultWidget->speedMMM->setEnabled(m_stoneMoving);
-        pultWidget->speedUMS->setEnabled(m_stoneMoving);
+        pultWidget->numFeedRate->setEnabled(m_stoneMoving);
+        pultWidget->feedRateMMM->setEnabled(m_stoneMoving);
+        pultWidget->feedRateUMS->setEnabled(m_stoneMoving);
 
         return;
     }

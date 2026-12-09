@@ -218,7 +218,7 @@ public:
     }
 
     // mm/min
-    double speed() const { return WireSpeed::TtoSpeed(m_context.field.T); }
+    double speed() const { return FeedRate::TtoSpeed(m_context.field.T); }
     double step() const { return static_cast<double>(m_context.field.step); } // mm
 
     bool valid() const { return m_context.field.backup_valid; }
@@ -285,7 +285,7 @@ public:
                 "HV Enabled " + (m_context.field.hv_enabled ? "(Yes)" : "(no) ") + "\t" +
                 "HV & FB "    + (m_context.field.hv_enabled && m_context.field.fb_stop ? "(Yes)" : "(no) ") + "\t" +
                 "Attempt:\t"  + std::to_string(m_context.field.attempt) + " (" + std::to_string(m_context.field.attempts) + ")" + "\n" +
-                "Cur. speed:\t" + std::to_string( int(round(WireSpeed::toUMS(WireSpeed::TtoSpeed(m_context.field.T_cur)))) ) + " um/sec\n";
+                "Cur. speed:\t" + std::to_string( int(round(FeedRate::toUMS(FeedRate::TtoSpeed(m_context.field.T_cur)))) ) + " um/sec\n";
     }
 
     inline std::string toStringRunStoneDebug() const {
@@ -294,7 +294,7 @@ public:
         return  "State: "       + stateToString(state) + "\n" +
                 "Reverse "      + (m_context.field.rev ? "(Yes)" : "(no) ") + "\t" +
                 "Acceleration " + (m_context.field.acc_ena ? "(Yes)" : "(no) ") + "\n" +
-                "Cur. speed:\t" + std::to_string( int(round(WireSpeed::toUMS(WireSpeed::TtoSpeed(m_context.field.T_cur)))) ) + " um/sec\n";
+                "Cur. speed:\t" + std::to_string( int(round(FeedRate::toUMS(FeedRate::TtoSpeed(m_context.field.T_cur)))) ) + " um/sec\n";
     }
 
     std::string toStringCenterDebug(double dia = -1) const;

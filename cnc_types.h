@@ -21,7 +21,7 @@ std::string stateToString(const center_state_t& state);
 std::string stateToString(const touch_state_t& state);
 std::string stateToString(const FPGA_CENTER_MODE_T& state);
 
-class WireSpeed {
+class FeedRate {
 public:
     enum class Mode: bool {UMS, MMM}; // mm/min, um/sec
 
@@ -34,16 +34,16 @@ private:
     Mode m_mode;
 
 public:
-    WireSpeed(double value = MAX, WireSpeed::Mode mode = WireSpeed::Mode::MMM) {
+    FeedRate(double value = MAX, FeedRate::Mode mode = FeedRate::Mode::MMM) {
         m_mode = mode;
         set(value);
     }
 
-    WireSpeed(const WireSpeed& other) {
+    FeedRate(const FeedRate& other) {
         *this = other;
     }
 
-    WireSpeed& operator=(const WireSpeed& other) {
+    FeedRate& operator=(const FeedRate& other) {
         if (this == &other)
             return *this;
 
@@ -52,11 +52,11 @@ public:
         return *this;
     }
 
-    void changeMode(WireSpeed::Mode value) { m_mode = value; }
-    WireSpeed::Mode mode() { return m_mode; }
+    void changeMode(FeedRate::Mode value) { m_mode = value; }
+    FeedRate::Mode mode() { return m_mode; }
 
     void set(double value) { m_value = (m_mode == Mode::MMM) ? value : toMMM(value); }
-    void set(double value, WireSpeed::Mode mode) {
+    void set(double value, FeedRate::Mode mode) {
         m_mode = mode;
         set(value);
     }

@@ -4,6 +4,8 @@
 
 #include <QDebug>
 #include <QList>
+#include <QScrollArea>
+#include <QStringList>
 
 //#include "program_param.h"
 
@@ -22,7 +24,23 @@ PultWidget::PultWidget(QWidget *parent) :
 
     auto *title = new QLabel("<h1>" + tr("Manual control") + "</h1>");
     gridMain->addWidget(title, 0, 0, Qt::AlignHCenter | Qt::AlignTop);
-    gridMain->addLayout(gridControl, 1, 0, Qt::AlignTop | Qt::AlignHCenter);
+    auto *panel = new QWidget;
+    auto *panelLayout = new QVBoxLayout(panel);
+    panelLayout->setContentsMargins(0, 0, 0, 0);
+    auto *fields = new QWidget;
+    fields->setLayout(gridControl);
+    panelLayout->addWidget(fields, 0, Qt::AlignHCenter | Qt::AlignTop);
+    panelLayout->addStretch();
+    gridControl->setContentsMargins(0, 0, 0, 0);
+
+    auto *scroll = new QScrollArea;
+    scroll->setFrameShape(QFrame::NoFrame);
+    scroll->setWidgetResizable(true);
+    scroll->setWidget(panel);
+    panel->setAutoFillBackground(false);
+    scroll->viewport()->setAutoFillBackground(false);
+    gridMain->addWidget(scroll, 1, 0);
+    gridMain->setColumnStretch(0, 1);
     gridMain->addLayout(gridView, 0, 1, 2, 1, Qt::AlignTop | Qt::AlignRight);
     gridMain->setRowStretch(1, 1);
 
@@ -39,9 +57,9 @@ PultWidget::~PultWidget() {}
 
 void PultWidget::init() {
     btnClear->click();
-    WireSpeed speed;
-    numSpeed->setValue(speed.get());
-    speedMMM->click();
+    FeedRate speed;
+    numFeedRate->setValue(speed.get());
+    feedRateMMM->click();
     moveMM->click();
 
     for (size_t i = 0; i < scaleNums.size(); i++)
@@ -52,40 +70,10 @@ void PultWidget::init() {
 }
 
 void PultWidget::createControl() {
-    QLabel* labeldX = new QLabel("dX:");
-    QLabel* labeldY = new QLabel("dY:");
-    QLabel* labeldU = new QLabel("dU:");
-    QLabel* labeldV = new QLabel("dV:");
-
-    QLabel* labelX = new QLabel("X:");
-    QLabel* labelY = new QLabel("Y:");
-    QLabel* labelU = new QLabel("U:");
-    QLabel* labelV = new QLabel("V:");
-    QLabel* labelX2 = new QLabel("X:");
-    QLabel* labelY2 = new QLabel("Y:");
-    QLabel* labelU2 = new QLabel("U:");
-    QLabel* labelV2 = new QLabel("V:");
-    QLabel* labelX3 = new QLabel("X:");
-    QLabel* labelY3 = new QLabel("Y:");
-
-    QLabel* labelMove = new QLabel(tr("Move"));
-    QLabel* labelScale = new QLabel(tr("Scale (steps/mm)"));
-    QLabel* labelMotor = new QLabel(tr("Motor"));
-    QLabel* labelEncoder = new QLabel(tr("Encoder"));
-
-    ctrlLabels = {
-        labeldX, labeldY, labeldU, labeldV,
-        labelX, labelY, labelU, labelV,
-        labelX2, labelY2, labelU2, labelV2,
-        labelX3, labelY3,
-        labelMove, labelScale, labelMotor, labelEncoder
-    };
-
-    /////////////////////////////////
-    btnCopy = new QPushButton("<- " + tr("Copy"));
+    btnCopy = new QPushButton(tr("Copy"));
     btnCopy->setStatusTip(tr("Copy the current CNC position into the according task fields"));
 
-    btnRemain = new QPushButton("<- " + tr("Remaining"));
+    btnRemain = new QPushButton(tr("Remaining"));
     btnRemain->setStatusTip(tr("Calculate the remain to continue moving from the current position"));
     btnRemain->setEnabled(false);
 
@@ -131,63 +119,15 @@ void PultWidget::createControl() {
     scaleNums = {numScaleX, numScaleY, numScaleU, numScaleV};
     encoderScaleNums = {numScaleEncX, numScaleEncY};
 
-    numAll = {numMoveX, numMoveY, numMoveU, numMoveV, numSetX, numSetY, numSetU, numSetV, numScaleX, numScaleY, numScaleU, numScaleV, numScaleEncX, numScaleEncY, numSpeed};
-    radioAll = {moveMM, moveSteps, speedMMM, speedUMS};
+    numAll = {numMoveX, numMoveY, numMoveU, numMoveV, numSetX, numSetY, numSetU, numSetV, numScaleX, numScaleY, numScaleU, numScaleV, numScaleEncX, numScaleEncY, numFeedRate};
+    radioAll = {moveMM, moveSteps, feedRateMMM, feedRateUMS};
 
     for (QDoubleSpinBox* num: numAll) {
         num->setAccelerated(true);
         num->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
     }
 
-    //
-    gridControl = new QGridLayout;
-//    gridControl->addWidget(labelMove, 0, 1, 1, 1, Qt::AlignLeft);
-
-    gridControl->addWidget(groupLabelNum(labeldX, numMoveX), 1, 1);
-    gridControl->addWidget(groupLabelNum(labeldY, numMoveY), 1, 2);
-#ifndef STONE
-    gridControl->addWidget(groupLabelNum(labeldU, numMoveU), 1, 3);
-    gridControl->addWidget(groupLabelNum(labeldV, numMoveV), 1, 4);
-#endif
-    gridControl->addWidget(groupMmSteps, 1, 5);
-    gridControl->addWidget(btnCopy, 1, 6);
-
-    gridControl->addWidget(btnRemain, 2, 6);
-
-    gridControl->addWidget(new QLabel(), 3, 1);
-
-    gridControl->addWidget(btnSet, 4, 0, Qt::AlignLeft | Qt::AlignVCenter);
-    gridControl->addWidget(groupLabelNum(labelX, numSetX), 4, 1);
-    gridControl->addWidget(groupLabelNum(labelY, numSetY), 4, 2);
-#ifndef STONE
-    gridControl->addWidget(groupLabelNum(labelU, numSetU), 4, 3);
-    gridControl->addWidget(groupLabelNum(labelV, numSetV), 4, 4);
-    gridControl->addWidget(btnClear, 5, 4);
-#else
-    gridControl->addWidget(btnClear, 5, 2);
-#endif
-
-    gridControl->addWidget(labelScale, 6, 1, 1, 2, Qt::AlignLeft | Qt::AlignVCenter);
-
-    gridControl->addWidget(labelMotor, 7, 0);
-    gridControl->addWidget(groupLabelNum(labelX2, numScaleX), 7, 1);
-    gridControl->addWidget(groupLabelNum(labelY2, numScaleY), 7, 2);
-#ifndef STONE
-    gridControl->addWidget(groupLabelNum(labelU2, numScaleU), 7, 3);
-    gridControl->addWidget(groupLabelNum(labelV2, numScaleV), 7, 4);
-#endif
-
-#ifndef STONE
-    gridControl->addWidget(labelEncoder, 8, 0);
-    gridControl->addWidget(groupLabelNum(labelX3, numScaleEncX), 8, 1);
-    gridControl->addWidget(groupLabelNum(labelY3, numScaleEncY), 8, 2);
-    gridControl->addWidget(btnScaleReset, 9, 4);
-#else
-    gridControl->addWidget(btnScaleReset, 9, 2);
-#endif
-
-//    gridControl->addWidget(new QFrame, 0, 4, 9, 1);
-//    gridControl->addWidget(new QFrame, 10, 0, 1, 4);
+    createAxisLayout();
 
     // Move set
     moveMode = MoveMode::MM;
@@ -486,29 +426,29 @@ void PultWidget::createView() {
     btnHold->setCheckable(true);
     btnHold->setStatusTip(tr("Holding of stepper motors on/off"));
 
-    labelSpeed = new QLabel(tr("Feed rate") + ": ");
+    labelFeedRate = new QLabel(tr("Feed rate") + ": ");
 
-    numSpeed = new QDoubleSpinBox;
-    numSpeed->setRange(0, 100);
-    numSpeed->setAccelerated(true);
-    numSpeed->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
+    numFeedRate = new QDoubleSpinBox;
+    numFeedRate->setRange(0, 100);
+    numFeedRate->setAccelerated(true);
+    numFeedRate->setStepType(QAbstractSpinBox::AdaptiveDecimalStepType);
 
     QHBoxLayout* hSpeed = new QHBoxLayout();
-    hSpeed->addWidget(labelSpeed);
-    hSpeed->addWidget(numSpeed);
+    hSpeed->addWidget(labelFeedRate);
+    hSpeed->addWidget(numFeedRate);
     hSpeed->addWidget(new QFrame);
     // hSpeed->addStretch();
 
-    speedMMM = new QRadioButton(tr("mm/min"));
-    speedUMS = new QRadioButton(tr("µm/s"));
+    feedRateMMM = new QRadioButton(tr("mm/min"));
+    feedRateUMS = new QRadioButton(tr("µm/s"));
 
-    groupSpeed = new QGroupBox;
-    groupSpeed->setLayout(new QHBoxLayout);
-    groupSpeed->layout()->addWidget(speedMMM);
-    groupSpeed->layout()->addWidget(speedUMS);
+    groupFeedRate = new QGroupBox;
+    groupFeedRate->setLayout(new QHBoxLayout);
+    groupFeedRate->layout()->addWidget(feedRateMMM);
+    groupFeedRate->layout()->addWidget(feedRateUMS);
 
-    groupSpeed->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    speedMMM->click();
+    groupFeedRate->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
+    feedRateMMM->click();
 
     // Layout
     gridView = new QGridLayout;
@@ -581,7 +521,7 @@ void PultWidget::createView() {
     gridButton->addWidget(btnCancel, 1, 1);
     gridButton->addWidget(btnHold, 2, 0, 1, 2);
     gridButton->addLayout(hSpeed, 3, 0, 1, 2);
-    gridButton->addWidget(groupSpeed, 4, 0, 1, 2);
+    gridButton->addWidget(groupFeedRate, 4, 0, 1, 2);
 
     gridView->addLayout(gridButton, 13, 0, 1, 5, Qt::AlignRight | Qt::AlignBottom);
 
@@ -614,15 +554,17 @@ void PultWidget::createMmSteps() {
     groupMmSteps->layout()->addWidget(moveMM);
     groupMmSteps->layout()->addWidget(moveSteps);
 
+    groupMmSteps->setFlat(true);
+    groupMmSteps->layout()->setContentsMargins(0, 0, 0, 0);
     groupMmSteps->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
     moveMM->click();
 }
 
 // mm/min
 double PultWidget::speed() const {
-    double value = numSpeed->value();
+    double value = numFeedRate->value();
 
-    if (speedUMS->isChecked())
+    if (feedRateUMS->isChecked())
         value *= 60.0 / 1000.0;
 
     return value;
@@ -716,13 +658,73 @@ int32_t PultWidget::getSetEncN(size_t i) const {
     return 0;
 }
 
-QGroupBox* PultWidget::groupLabelNum(QLabel* label, QDoubleSpinBox* num) {
-    QGroupBox* group = new QGroupBox;
-    label->setBuddy(num);
-    group->setLayout(new QHBoxLayout);
-    group->layout()->addWidget(label);
-    group->layout()->addWidget(num);
-    return group;
+void PultWidget::createAxisLayout() {
+#ifdef STONE
+    constexpr int axisCount = 2;
+#else
+    constexpr int axisCount = CncParam::AXES_NUM;
+#endif
+    const QStringList axes = {"X", "Y", "U", "V"};
+    auto *commands = new QGroupBox(tr("Axis commands"));
+    auto *motion = new QGridLayout(commands);
+    auto *scales = new QGroupBox(tr("Scale (steps/mm)"));
+    auto *calibration = new QGridLayout(scales);
+
+    auto addLabel = [this](QGridLayout *grid, int row, int col,
+                           const QString &text, Qt::Alignment align) {
+        auto *label = new QLabel(text);
+        grid->addWidget(label, row, col, align);
+        ctrlLabels.push_back(label);
+    };
+
+    auto *tools = new QHBoxLayout;
+    auto *units = new QLabel(tr("Input units"));
+    ctrlLabels.push_back(units);
+    tools->addWidget(units);
+    tools->addWidget(groupMmSteps);
+    tools->addStretch();
+    tools->addWidget(btnClear);
+    motion->addLayout(tools, 0, 0, 1, axisCount + 2);
+
+    const QString move = tr("Move by (Δ)");
+    const QString position = tr("Set position");
+    const QString motor = tr("Motor");
+    addLabel(motion, 2, 0, move, Qt::AlignLeft);
+    addLabel(motion, 3, 0, position, Qt::AlignLeft);
+    addLabel(calibration, 1, 0, motor, Qt::AlignLeft);
+
+    for (int i = 0; i < axisCount; ++i) {
+        const int col = i + 1;
+        addLabel(motion, 1, col, axes[i], Qt::AlignCenter);
+        addLabel(calibration, 0, col, axes[i], Qt::AlignCenter);
+        motion->addWidget(moveNum[i], 2, col);
+        motion->addWidget(setNum[i], 3, col);
+        calibration->addWidget(scaleNums[i], 1, col);
+        moveNum[i]->setAccessibleName(move + " " + axes[i]);
+        setNum[i]->setAccessibleName(position + " " + axes[i]);
+        scaleNums[i]->setAccessibleName(scales->title() + " " + motor + " " + axes[i]);
+        motion->setColumnStretch(col, 1);
+        calibration->setColumnStretch(col, 1);
+    }
+
+    auto *moveActions = new QHBoxLayout;
+    moveActions->addWidget(btnCopy);
+    moveActions->addWidget(btnRemain);
+    motion->addLayout(moveActions, 2, axisCount + 1);
+    motion->addWidget(btnSet, 3, axisCount + 1, Qt::AlignLeft);
+
+#ifndef STONE
+    const QString encoder = tr("Encoder");
+    addLabel(calibration, 2, 0, encoder, Qt::AlignLeft);
+    for (size_t i = 0; i < encoderScaleNums.size(); ++i) {
+        calibration->addWidget(encoderScaleNums[i], 2, int(i) + 1);
+        encoderScaleNums[i]->setAccessibleName(scales->title() + " " + encoder + " " + axes[i]);
+    }
+#endif
+    calibration->addWidget(btnScaleReset, 1, axisCount + 1, Qt::AlignLeft);
+    gridControl = new QGridLayout;
+    gridControl->addWidget(commands, 0, 0);
+    gridControl->addWidget(scales, 1, 0);
 }
 
 // Limit switches
@@ -911,7 +913,7 @@ void PultWidget::setFontPointSize(int pointSize) {
     for (QDoubleSpinBox* num: numAll)
         setFontPointSize(num, pointSize);
 
-    setFontPointSize(labelSpeed, pointSize);
+    setFontPointSize(labelFeedRate, pointSize);
 
     for (QRadioButton* radio: radioAll)
         setFontPointSize(radio, pointSize * 0.8);

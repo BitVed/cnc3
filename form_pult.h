@@ -24,13 +24,13 @@ class FormPult : public QWidget {
 
     bool m_cncReaderEna {false}, m_adcEnable {false}, m_running_reg {false};
 
-    QLabel *labelWidth, *labelRatio, *labelCurrent, *labelRoll;
+    QLabel *labelWidth, *labelRatio, *labelCurrent, *labelWireSpeed;
     std::vector<QLabel*> labels;
 
     QSpinBox *numWidth, *numRatio, *numCurrent, *numWireSpeed;
     std::vector<QSpinBox*> nums;
 
-    QGroupBox *groupWidth, *groupRatio, *groupCurrent, *groupRoll;
+    QGroupBox *groupWidth, *groupRatio, *groupCurrent, *groupWireSpeed;
 
     QPushButton *m_btnHome, *m_btnWireDrive, *m_btnPump, *m_btnWireBreak, *m_btnHighVolt, *m_btnWidthDec, *m_btnWidthInc, *m_btnRatioInc, *m_btnRatioDec,\
         *m_btnCurrentDec, *m_btnCurrentInc, *m_btnWireSpeedDec, *m_btnWireSpeedInc, *btnHelp;
@@ -45,7 +45,7 @@ class FormPult : public QWidget {
     QVBoxLayout* mainLayout;
 
     bool cutStateAbortReq = false;
-    WireSpeed::Mode wireSpeedMode;
+    FeedRate::Mode feedRateMode;
 
 #ifdef STONE
     bool m_stoneActive = false;

@@ -3232,6 +3232,26 @@
 <context>
     <name>PultWidget</name>
     <message>
+        <source>Axis commands</source>
+        <translation>Команды осей</translation>
+    </message>
+    <message>
+        <source>Input units</source>
+        <translation>Единицы ввода</translation>
+    </message>
+    <message>
+        <source>Move by (Δ)</source>
+        <translation>Перемещение (Δ)</translation>
+    </message>
+    <message>
+        <source>Set position</source>
+        <translation>Задать позицию</translation>
+    </message>
+    <message>
+        <source>Manual control</source>
+        <translation>Ручное управление</translation>
+    </message>
+    <message>
         <location filename="pult_widget.cpp" line="73" />
         <location filename="pult_widget.cpp" line="333" />
         <source>Motor</source>

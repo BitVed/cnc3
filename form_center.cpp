@@ -5,7 +5,7 @@
 using namespace std;
 
 FormCenter::FormCenter(ProgramParam& par, QWidget *parent) :
-    QWidget(parent), par(par), cncReaderEna(false), adcEnable(false), wireSpeedMode(WireSpeed::Mode::MMM)
+    QWidget(parent), par(par), cncReaderEna(false), adcEnable(false), wireSpeedMode(FeedRate::Mode::MMM)
 {
     this->setObjectName(tr("Centering Panel"));
     centerWidget = new CenterWidget(this);

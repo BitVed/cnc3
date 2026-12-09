@@ -267,7 +267,7 @@ public:
     bool writePulseWidth(unsigned value);
     bool writePulseRatio(unsigned value);
     bool writeSpeed(float value);
-    bool writeSpeed(const WireSpeed& value);
+    bool writeSpeed(const FeedRate& value);
 
     bool writeStep(float value);
 

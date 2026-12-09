@@ -46,7 +46,7 @@ class FormRun : public QWidget {
     int m_currentCursorPosition;
 
     bool m_cutStateAbortReq = false;
-    WireSpeed m_speed;
+    FeedRate m_feedRate;
 
     StartStopElapsedTimer* m_timer;
     unsigned m_remain_tmr;

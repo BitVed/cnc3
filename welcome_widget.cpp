@@ -11,7 +11,7 @@
 
 WelcomeWidget::WelcomeWidget(QWidget *parent) : QWidget(parent) {
     auto *layout = new QVBoxLayout(this);
-    auto *title = new QLabel("<h1>" + QCoreApplication::translate("FormHome", "Welcome").toHtmlEscaped() + "</h1>");
+    auto *title = new QLabel("<h1>" + tr("Welcome").toHtmlEscaped() + "</h1>");
     layout->addWidget(title);
 
     auto *group = new QGroupBox(tr("Machine overview"));
@@ -30,10 +30,9 @@ WelcomeWidget::WelcomeWidget(QWidget *parent) : QWidget(parent) {
         return field;
     };
 #ifdef STONE
-    addRow(tr("Machine"), QCoreApplication::translate("FormHome", "Diamond wire saw") +
-          " (" + QCoreApplication::translate("FormHome", "stone") + ")");
+    addRow(tr("Machine"), tr("Diamond wire saw"));
 #else
-    addRow(tr("Machine"), QCoreApplication::translate("FormHome", "Wire EDM"));
+    addRow(tr("Machine"), tr("Wire EDM"));
 #endif
     addRow(tr("Application version"), APP_VER);
     addRow(tr("Build date"), QStringLiteral(__DATE__ " " __TIME__));
@@ -48,7 +47,7 @@ WelcomeWidget::WelcomeWidget(QWidget *parent) : QWidget(parent) {
     fpgaVersion = addRow(tr("FPGA firmware"), QStringLiteral("—"));
     layout->addWidget(group);
 
-    auto *about = new QLabel("<a href=\"#about\">" + QCoreApplication::translate("FormHome", "About").toHtmlEscaped() + "</a>");
+    auto *about = new QLabel("<a href=\"#about\">" + tr("About").toHtmlEscaped() + "</a>");
     connect(about, &QLabel::linkActivated, this, &WelcomeWidget::showAbout);
     layout->addWidget(about, 0, Qt::AlignLeft);
     layout->addStretch();

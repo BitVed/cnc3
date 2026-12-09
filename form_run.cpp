@@ -12,7 +12,7 @@
 using namespace std;
 
 FormRun::FormRun(ProgramParam& par, QWidget *parent) :
-    QWidget(parent), par(par), m_cncReaderEna(false), m_adcEnable(false), m_currentCursorPosition(0), m_cutStateAbortReq(false), m_speed(WireSpeed()), m_remain_tmr(0), m_full_length(9)
+    QWidget(parent), par(par), m_cncReaderEna(false), m_adcEnable(false), m_currentCursorPosition(0), m_cutStateAbortReq(false), m_feedRate(FeedRate()), m_remain_tmr(0), m_full_length(9)
 {
     this->setObjectName(tr("Work Panel"));
     m_runWidget = new RunWidget(this);
@@ -387,16 +387,16 @@ void FormRun::createSpinBoxes() {
     });
 
     //
-    m_runWidget->numSpeed->setRange(m_speed.min(), m_speed.max());
-    m_runWidget->numSpeed->setValue(m_speed.get());
-    m_runWidget->numSpeed->setDecimals(2);
-    m_runWidget->numSpeed->setSingleStep(0.01);
+    m_runWidget->numFeedRate->setRange(m_feedRate.min(), m_feedRate.max());
+    m_runWidget->numFeedRate->setValue(m_feedRate.get());
+    m_runWidget->numFeedRate->setDecimals(2);
+    m_runWidget->numFeedRate->setSingleStep(0.01);
 
-    connect(m_runWidget->numSpeed, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [=](double x) {
+    connect(m_runWidget->numFeedRate, QOverload<double>::of(&QDoubleSpinBox::valueChanged), this, [=](double x) {
         blockSignals(true);
 
-        m_speed.set(x);
-        par.cnc.writeSpeed(m_speed);
+        m_feedRate.set(x);
+        par.cnc.writeSpeed(m_feedRate);
 
         blockSignals(false);
     });
@@ -409,17 +409,17 @@ void FormRun::createSpinBoxes() {
     connect(m_runWidget->speedMMM, &QRadioButton::clicked, this, [&]() {
         blockSignals(true);
 
-        if (m_speed.mode() != WireSpeed::Mode::MMM) {
-            m_speed.changeMode(WireSpeed::Mode::MMM);            
+        if (m_feedRate.mode() != FeedRate::Mode::MMM) {
+            m_feedRate.changeMode(FeedRate::Mode::MMM);            
 
             unsigned dec = 2;
 //            runWidget->numSpeed->setRange(DBL_MIN, DBL_MAX);
-            m_runWidget->numSpeed->setDecimals(dec);
-            m_runWidget->numSpeed->setSingleStep( pow(10, -dec) );
-            m_runWidget->numSpeed->setRange(m_speed.min(), m_speed.max());
+            m_runWidget->numFeedRate->setDecimals(dec);
+            m_runWidget->numFeedRate->setSingleStep( pow(10, -dec) );
+            m_runWidget->numFeedRate->setRange(m_feedRate.min(), m_feedRate.max());
 
             double p = pow(10, dec);
-            m_runWidget->numSpeed->setValue( round(m_speed.get() * p) / p );
+            m_runWidget->numFeedRate->setValue( round(m_feedRate.get() * p) / p );
         }
 
         blockSignals(false);
@@ -428,17 +428,17 @@ void FormRun::createSpinBoxes() {
     connect(m_runWidget->speedUMS, &QRadioButton::clicked, this, [&]() {
         blockSignals(true);
 
-        if (m_speed.mode() != WireSpeed::Mode::UMS) {
-            m_speed.changeMode(WireSpeed::Mode::UMS);            
+        if (m_feedRate.mode() != FeedRate::Mode::UMS) {
+            m_feedRate.changeMode(FeedRate::Mode::UMS);            
 
             unsigned dec = 1;
 //            runWidget->numSpeed->setRange(DBL_MIN, DBL_MAX);
-            m_runWidget->numSpeed->setDecimals(dec);
-            m_runWidget->numSpeed->setSingleStep( pow(10, -dec) );
-            m_runWidget->numSpeed->setRange(m_speed.min(), m_speed.max());
+            m_runWidget->numFeedRate->setDecimals(dec);
+            m_runWidget->numFeedRate->setSingleStep( pow(10, -dec) );
+            m_runWidget->numFeedRate->setRange(m_feedRate.min(), m_feedRate.max());
 
             double p = pow(10, dec);
-            m_runWidget->numSpeed->setValue( round(m_speed.get() * p) / p );
+            m_runWidget->numFeedRate->setValue( round(m_feedRate.get() * p) / p );
         }
 
         blockSignals(false);
@@ -464,7 +464,7 @@ void FormRun::blockSignals(bool value) {
     m_runWidget->btnReverse->blockSignals(value);
     m_runWidget->btnCancel->blockSignals(value);
 
-    m_runWidget->numSpeed->blockSignals(value);
+    m_runWidget->numFeedRate->blockSignals(value);
 }
 
 using namespace auxItems;
@@ -746,7 +746,7 @@ void FormRun::updateButtons() {
 
     switch (par.appState.state()) {
     case AppState::STATES::ST_NONE:
-        m_runWidget->setButtonsText({tr("Start"), tr("Back"), tr("Cancel")},
+        m_runWidget->setButtonsText({tr("Start"), tr("Reverse"), tr("Cancel")},
                                   {statusStart, tr("Retrace the cut"), tr("Cancel program")});
         m_btnHome->setEnabled(true);
 
@@ -757,7 +757,7 @@ void FormRun::updateButtons() {
 
         break;
     case AppState::STATES::ST_IDLE:
-        m_runWidget->setButtonsText({tr("Start"), tr("Back"), tr("Cancel")},
+        m_runWidget->setButtonsText({tr("Start"), tr("Reverse"), tr("Cancel")},
                                   {statusStart, tr("Retrace the cut"), tr("Cancel program")});
         m_btnHome->setEnabled(true);
 
@@ -774,7 +774,7 @@ void FormRun::updateButtons() {
         m_btnHome->setEnabled(false);
         break;
     case AppState::STATES::ST_PAUSE:
-        m_runWidget->setButtonsText({tr("Start"), tr("Back"), tr("Cancel")},
+        m_runWidget->setButtonsText({tr("Start"), tr("Reverse"), tr("Cancel")},
                                   {statusStart, tr("Retrace the cut"), tr("Cancel program")});
         m_btnHome->setEnabled(false);
 
@@ -1173,18 +1173,18 @@ void FormRun::readCncContext() {
             else
                 m_numCurrent->setValue(ctx.currentIndex());
 
-            m_speed.setMMM(ctx.speed());
+            m_feedRate.setMMM(ctx.speed());
 
-            if (m_speed.get() < m_speed.min()) {
-                m_runWidget->numSpeed->setValue(m_speed.min());
+            if (m_feedRate.get() < m_feedRate.min()) {
+                m_runWidget->numFeedRate->setValue(m_feedRate.min());
                 qDebug("Error: MIN CNC Speed: %f", ctx.speed());
             }
-            else if (m_speed.get() > m_speed.max()) {
-                m_runWidget->numSpeed->setValue(m_speed.max());
+            else if (m_feedRate.get() > m_feedRate.max()) {
+                m_runWidget->numFeedRate->setValue(m_feedRate.max());
                 qDebug("Error: MAX CNC Speed: %f", ctx.speed());
             }
             else
-                m_runWidget->numSpeed->setValue(m_speed.get());
+                m_runWidget->numFeedRate->setValue(m_feedRate.get());
 
             if (par.appState.isWork() && ctx.isWork()) {
                 setCursor(ctx.frameNum());

@@ -31,12 +31,12 @@ public:
     std::vector<QDoubleSpinBox*> nums;
     std::vector<QRadioButton*> radio;
 
-    QLabel* labelSpeed;
-    QDoubleSpinBox* numSpeed;
-    QPushButton* btnSpeed;
+    QLabel* labelFeedRate;
+    QDoubleSpinBox* numFeedRate;
+    QPushButton* btnFeedRate;
 
     QRadioButton *speedMMM, *speedUMS;
-    QGroupBox* groupSpeed = nullptr;
+    QGroupBox* groupFeedRate = nullptr;
 
     QCheckBox* checkIdle;
 
