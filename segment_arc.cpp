@@ -248,34 +248,49 @@ double SegmentArc::radius() const { return m_R > 0 ? m_R : 0 ; }
 double SegmentArc::tangent_0() const { return m_flags.ccw ? m_alpha + M_PI_2 : m_alpha - M_PI_2; }
 double SegmentArc::tangent_1() const { return m_flags.ccw ? m_beta + M_PI_2 : m_beta - M_PI_2; }
 
+// ContourRange SegmentArc::range() const {
+//     ContourRange range;
+//     fpoint_t A  = point_0();
+//     fpoint_t B  = point_1();
+
+//     if (between(1.5 * M_PI, m_alpha, m_beta, m_flags.ccw))
+//         range.x_min = m_C.x - m_R;
+//     else
+//         range.x_min = B.x < A.x ? B.x : A.x;
+
+//     if (between(0.5 * M_PI, m_alpha, m_beta, m_flags.ccw))
+//         range.x_max = m_C.x + m_R;
+//     else
+//         range.x_max = B.x > A.x ? B.x : A.x;
+
+//     if (between(M_PI, m_alpha, m_beta, m_flags.ccw))
+//         range.y_min = m_C.y - m_R;
+//     else
+//         range.y_min = B.y < A.y ? B.y : A.y;
+
+//     if (between(0, m_alpha, m_beta, m_flags.ccw))
+//         range.y_max = m_C.y + m_R;
+//     else
+//         range.y_max = B.y > A.y ? B.y : A.y;
+
+//     range.valid = true;
+
+//     return range;
+// }
+
 ContourRange SegmentArc::range() const {
-    ContourRange range;
-    fpoint_t A  = point_0();
-    fpoint_t B  = point_1();
+    const fpoint_t a = point_0();
+    const fpoint_t b = point_1();
+    const double r = radius();
 
-    if (between(1.5 * M_PI, m_alpha, m_beta, m_flags.ccw))
-        range.x_min = m_C.x - m_R;
-    else
-        range.x_min = B.x < A.x ? B.x : A.x;
+    const bool full = m_flags.circle || m_alpha == m_beta;
 
-    if (between(0.5 * M_PI, m_alpha, m_beta, m_flags.ccw))
-        range.x_max = m_C.x + m_R;
-    else
-        range.x_max = B.x > A.x ? B.x : A.x;
-
-    if (between(M_PI, m_alpha, m_beta, m_flags.ccw))
-        range.y_min = m_C.y - m_R;
-    else
-        range.y_min = B.y < A.y ? B.y : A.y;
-
-    if (between(0, m_alpha, m_beta, m_flags.ccw))
-        range.y_max = m_C.y + m_R;
-    else
-        range.y_max = B.y > A.y ? B.y : A.y;
-
-    range.valid = true;
-
-    return range;
+    return ContourRange(
+        (full || between(M_PI))         ? m_C.x - r : std::min(a.x, b.x),
+        (full || between(0.0))          ? m_C.x + r : std::max(a.x, b.x),
+        (full || between(1.5 * M_PI))   ? m_C.y - r : std::min(a.y, b.y),
+        (full || between(M_PI_2))       ? m_C.y + r : std::max(a.y, b.y)
+    );
 }
 
 double SegmentArc::length() const { return fabs(deltaAngle()) * radius(); }
@@ -303,23 +318,41 @@ double SegmentArc::length(const fpoint_t& pt) const {
     return angle * radius();
 }
 
+// double SegmentArc::distance(const fpoint_t& pt) const {
+//     double CP, gamma;
+//     polar(m_C, pt, CP, gamma);
+//     gamma = range360(gamma);
+
+//     double dGamma = deltaAngle(m_flags.ccw, m_alpha, gamma);
+
+//     if (dGamma <= 0)
+//         return SegmentEntity::length(point_0(), pt);
+//     else {
+//         double dArc = deltaAngle();
+
+//         if (dGamma >= dArc)
+//             return SegmentEntity::length(point_1(), pt);
+//         else
+//             return SegmentEntity::length(m_C, pt) - radius();
+//     }
+// }
+
 double SegmentArc::distance(const fpoint_t& pt) const {
-    double CP, gamma;
-    polar(m_C, pt, CP, gamma);
-    gamma = range360(gamma);
+    const double dx = pt.x - m_C.x;
+    const double dy = pt.y - m_C.y;
+    const double d = std::hypot(dx, dy);
+    const double r = radius();
 
-    double dGamma = deltaAngle(m_flags.ccw, m_alpha, gamma);
+    if (r == 0.0 || d == 0.0)
+        return std::abs(d - r);
 
-    if (dGamma <= 0)
-        return SegmentEntity::length(point_0(), pt);
-    else {
-        double dArc = deltaAngle();
+    const bool fullCircle = m_flags.circle || m_alpha == m_beta;
 
-        if (dGamma >= dArc)
-            return SegmentEntity::length(point_1(), pt);
-        else
-            return SegmentEntity::length(m_C, pt) - radius();
-    }
+    if (fullCircle || between(std::atan2(dy, dx)))
+        return std::abs(d - r);
+
+    // Outside the angular span, the closest point is an endpoint.
+    return std::min(SegmentEntity::length(point_0(), pt), SegmentEntity::length(point_1(), pt));
 }
 
 SegmentEntity* SegmentArc::trim_front(double head, bool rem) {
