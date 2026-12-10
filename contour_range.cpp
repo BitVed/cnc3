@@ -119,7 +119,7 @@ void ContourRange::expandHeight(double value) {
 
 void ContourRange::scale(const ContourRange &range) {
     if (range.valid) {
-        if (x_max > x_min) { // valid
+        if (x_max >= x_min) { // valid
             if (range.x_min < x_min) x_min = range.x_min;
             if (range.x_max > x_max) x_max = range.x_max;
         }
@@ -128,7 +128,7 @@ void ContourRange::scale(const ContourRange &range) {
             x_max = range.x_max;
         }
 
-        if (y_max > y_min) { // valid
+        if (y_max >= y_min) { // valid
             if (range.y_min < y_min) y_min = range.y_min;
             if (range.y_max > y_max) y_max = range.y_max;
         }

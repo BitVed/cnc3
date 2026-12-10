@@ -1,4 +1,6 @@
 #include "segment_arc.h"
+
+#include <algorithm>
 #include <cmath>
 
 using namespace std;
