@@ -7,7 +7,11 @@
 
 using namespace std;
 
-RunWidget::RunWidget(QWidget *parent) : QWidget(parent), plotView(QwtPlotView()) {
+RunWidget::RunWidget(QWidget *parent) :
+    QWidget(parent),
+    // plotView(QwtPlotView())
+    plotView(QtPlotView())
+{
     createButtons();
     createTextBoxes();
     createState();

@@ -15,8 +15,9 @@
 
 #include "program_param.h"
 #include "contour_table_model.h"
-#include "plot_view.h"
-#include "qwt_plot_view.h"
+// #include "plot_view.h"
+// #include "qwt_plot_view.h"
+#include "qt_plot_view.h"
 
 class FormContour : public QWidget {
     Q_OBJECT
@@ -31,7 +32,8 @@ class FormContour : public QWidget {
 
     QTextEdit* txtMsg {nullptr};
 
-    QwtPlotView m_plotView {nullptr};
+    // QwtPlotView m_plotView {nullptr};
+    QtPlotView m_plotView {nullptr};
     double m_plot_view_pct {0};
 
     QGridLayout *gridPlot, *gridView;

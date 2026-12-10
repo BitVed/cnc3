@@ -1,14 +1,14 @@
 #include "center_widget.h"
 
-#include <qwt_legend.h>
-#include <qwt_plot_curve.h>
-#include <qwt_symbol.h>
-#include <qwt_plot_magnifier.h>
-#include <qwt_plot_panner.h>
-#include <qwt_picker_machine.h>
-#include <qwt_scale_engine.h>
-#include <qwt_plot_rescaler.h>
-#include <qwt_plot_layout.h>
+// #include <qwt_legend.h>
+// #include <qwt_plot_curve.h>
+// #include <qwt_symbol.h>
+// #include <qwt_plot_magnifier.h>
+// #include <qwt_plot_panner.h>
+// #include <qwt_picker_machine.h>
+// #include <qwt_scale_engine.h>
+// #include <qwt_plot_rescaler.h>
+// #include <qwt_plot_layout.h>
 #include <QResizeEvent>
 
 #include "main.h"
@@ -16,7 +16,8 @@
 
 using namespace std;
 
-CenterWidget::CenterWidget(QWidget *parent): QWidget(parent), plotView(QwtPlotView())
+// CenterWidget::CenterWidget(QWidget *parent): QWidget(parent), plotView(QwtPlotView())
+CenterWidget::CenterWidget(QWidget *parent): QWidget(parent), plotView(QtPlotView())
 //    gridPlot(nullptr),
 //    pickerPlot(nullptr)
 {

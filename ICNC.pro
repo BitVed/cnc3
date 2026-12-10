@@ -4,8 +4,8 @@
 #
 #-------------------------------------------------
 
-unix: include ( /usr/local/qwt-6.3.0/features/qwt.prf )
-else: include ( c:\Qwt-6.3.0\features\qwt.prf )
+# unix: include ( /usr/local/qwt-6.3.0/features/qwt.prf )
+# else: include ( c:\Qwt-6.3.0\features\qwt.prf )
 
 unix: DEFINES += LINUX
 
@@ -32,7 +32,7 @@ gcc|clang {
     QMAKE_CXXFLAGS_DEBUG += -O0
 }
 
-CONFIG += qwt
+# CONFIG += qwt
 
 #requires(qtConfig(tableview))
 
@@ -130,7 +130,9 @@ SOURCES += \
     cnc_types.cpp \
     double_ext.cpp \
     plot_view.cpp \
-    qwt_plot_view.cpp \
+    # qwt_plot_view.cpp \
+    qt_plot_view.cpp \
+    plot_graphics_view.cpp \
     uv_sizing_widget.cpp \
     wire_cut.cpp \
     xml_ext.cpp
@@ -211,7 +213,9 @@ HEADERS += \
     cnc_types.h \
     double_ext.h \
     plot_view.h \
-    qwt_plot_view.h \
+    # qwt_plot_view.h \
+    qt_plot_view.h \
+    plot_graphics_view.h \
     uv_sizing_widget.h \
     wire_cut.h \
     xml_ext.h

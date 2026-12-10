@@ -12,7 +12,8 @@ using namespace std;
 FormEdit::FormEdit(ProgramParam& par, QWidget *parent) :
     QWidget(parent),
     par(par),
-    plotView(QwtPlotView()),
+    // plotView(QwtPlotView()),
+    plotView(QtPlotView()),
     select_ena(false),
     file_open(false)
 {

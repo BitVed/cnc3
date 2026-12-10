@@ -12,9 +12,10 @@
 #include <QCheckBox>
 
 #include "gcode.h"
-#include "plot_view.h"
+// #include "plot_view.h"
 #include "code_editor.h"
-#include "qwt_plot_view.h"
+// #include "qwt_plot_view.h"
+#include "qt_plot_view.h"
 #include "cnc_context.h"
 #include "led_indicator.h"
 
@@ -47,7 +48,8 @@ private:
     const QString posLabelColor = R"(red)";
 #endif
 
-    QwtPlotView plotView;
+    // QwtPlotView plotView;
+    QtPlotView plotView;
 
     QLabel *labelX, *labelY, *labelU, *labelV, *labelTime, *labelETA, *labelEncHeader, *labelEncX, *labelEncY;
     std::vector<QLabel*> posLabels;

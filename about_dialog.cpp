@@ -1,7 +1,7 @@
 #include "about_dialog.h"
 #include "main.h"
 
-#include <qwt_global.h>
+// #include <qwt_global.h>
 #include <QComboBox>
 #include <QDialogButtonBox>
 #include <QFile>
@@ -38,11 +38,15 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     fields->addRow(tr("Website"), website);
     fields->addRow(tr("Software author"), new QLabel(QStringLiteral("Mikhail Menshikov")));
 
-    fields->addRow(tr("Qwt (build version)"), new QLabel(QString::fromLatin1(QWT_VERSION_STR)));
+    // fields->addRow(tr("Qwt (build version)"), new QLabel(QString::fromLatin1(QWT_VERSION_STR)));
 
-    auto *credits = new QLabel(tr("This application uses Qt %1 under the GNU LGPL version 3 "
-                                  "and is based in part on the work of the Qwt project.").arg(
-                                      QString::fromLatin1(qVersion())));
+    // auto *credits = new QLabel(tr("This application uses Qt %1 under the GNU LGPL version 3 "
+    //                               "and is based in part on the work of the Qwt project.").arg(
+    //                                   QString::fromLatin1(qVersion())));
+    auto *credits = new QLabel(
+        tr("This application uses Qt %1 under the GNU LGPL version 3.")
+            .arg(QString::fromLatin1(qVersion()))
+        );
     credits->setWordWrap(true);
     infoLayout->addWidget(credits);
     infoLayout->addStretch();
@@ -55,7 +59,7 @@ AboutDialog::AboutDialog(QWidget *parent) : QDialog(parent) {
     selector->addItem(tr("Qt — GNU LGPL version 3"), QStringLiteral("LGPL-3"));
     selector->addItem(tr("Qt — GNU GPL version 3 (incorporated by LGPLv3)"), QStringLiteral("GPL-3"));
     selector->addItem(tr("Qt 6.12.0 — third-party notices"), QStringLiteral("Qt-attributions-6.12.0.txt"));
-    selector->addItem(tr("Qwt — Qwt License 1.0 and GNU LGPL version 2.1"), QStringLiteral("Qwt.txt"));
+    // selector->addItem(tr("Qwt — Qwt License 1.0 and GNU LGPL version 2.1"), QStringLiteral("Qwt.txt"));
     selector->addItem(tr("STM32 firmware — HAL and ST device files (BSD-3-Clause)"), QStringLiteral("STM32-BSD.txt"));
     selector->addItem(tr("STM32 firmware — Arm CMSIS-Core (Apache 2.0)"), QStringLiteral("Apache-2.0"));
     selector->addItem(tr("STM32 firmware — USB and ST-generated files (SLA0044)"), QStringLiteral("STM32-SLA0044.txt"));

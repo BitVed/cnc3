@@ -11,7 +11,8 @@
 #include "code_editor.h"
 #include "program_param.h"
 //#include "plot_view.h"
-#include "qwt_plot_view.h"
+// #include "qwt_plot_view.h"
+#include "qt_plot_view.h"
 
 class FormEdit : public QWidget {
     Q_OBJECT
@@ -20,7 +21,8 @@ class FormEdit : public QWidget {
 
     ProgramParam& par;
     CodeEditor* txtEditor;
-    QwtPlotView plotView;
+    // QwtPlotView plotView;
+    QtPlotView plotView;
     QTextEdit* txtMsg;
 
     bool select_ena, file_open;

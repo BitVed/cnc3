@@ -16,7 +16,8 @@
 //#include <qwt_plot_picker.h>
 
 #include "cnc_context.h"
-#include "qwt_plot_view.h"
+// #include "qwt_plot_view.h"
+#include "qt_plot_view.h"
 
 class CenterWidget : public QWidget {
     Q_OBJECT
@@ -47,7 +48,8 @@ public:
     ~CenterWidget();
 
     QGridLayout *gridControl, *gridState;
-    QwtPlotView plotView;
+    // QwtPlotView plotView;
+    QtPlotView plotView;
 
     QLabel *labelRadius, *labelFinePct, *labelRollback, *labelCoarseSpeed, *labelFineSpeed, *labelRollVel, *labelThreshold, *labelHighThld, *labelTouches, *labelAttempts,\
     *labelX, *labelY, *labelVolt, *labelSpeed;

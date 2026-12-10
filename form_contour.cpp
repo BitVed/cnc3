@@ -22,7 +22,9 @@ using namespace std;
 
 FormContour::FormContour(ProgramParam& par, QWidget *parent) :
     QWidget(parent),
-    par(par), m_plotView(QwtPlotView()),
+    par(par),
+    // m_plotView(QwtPlotView()),
+    m_plotView(QtPlotView()),
     m_ctr_num(0), m_row_num(0), m_col_num(0),
     file_open(false)
 {
@@ -69,8 +71,11 @@ FormContour::FormContour(ProgramParam& par, QWidget *parent) :
 
     m_fontSize = btnHome->font().pointSize();
 
-    connect(&m_plotView, &QwtPlotView::clicked, this, &FormContour::on_plotClicked);
-    connect(&m_plotView, &QwtPlotView::controlClicked, this, &FormContour::on_plotControlClicked);
+    // connect(&m_plotView, &QwtPlotView::clicked, this, &FormContour::on_plotClicked);
+    // connect(&m_plotView, &QwtPlotView::controlClicked, this, &FormContour::on_plotControlClicked);
+
+    connect(&m_plotView, &QtPlotView::clicked, this, &FormContour::on_plotClicked);
+    connect(&m_plotView, &QtPlotView::controlClicked, this, &FormContour::on_plotControlClicked);
 }
 
 void FormContour::createButtons() {
