@@ -324,28 +324,42 @@ size_t ContourList::size() const { return m_contours.size(); }
 
 const std::string &ContourList::lastError() { return m_error; }
 
+// ContourRange ContourList::range() const {
+//     ContourRange range, bot_range, top_range;
+
+//     for (const ContourPair& pair: m_contours) {
+//         bot_range = pair.bot() ? Contour::contourRange(pair.bot()->entities()) : ContourRange();
+//         top_range = pair.top() ? Contour::contourRange(pair.top()->entities()) : ContourRange();
+
+//         range.scale(bot_range);
+//         range.scale(top_range);
+//     }
+
+//     double w = range.width();
+//     double h  = range.height();
+
+//     if (w == 0)
+//         range.expandWidth(0.2 * h);
+//     else if (h == 0)
+//         range.expandHeight(0.2 * w);
+//     else if (w / h < 0.2)
+//         range.expandWidth(0.2 * h);
+//     else if (h / w < 0.2)
+//         range.expandHeight(0.2 * w);
+
+//     return range;
+// }
+
 ContourRange ContourList::range() const {
-    ContourRange range, bot_range, top_range;
+    ContourRange range;
 
     for (const ContourPair& pair: m_contours) {
-        bot_range = pair.bot() ? Contour::contourRange(pair.bot()->entities()) : ContourRange();
-        top_range = pair.top() ? Contour::contourRange(pair.top()->entities()) : ContourRange();
+        if (pair.bot())
+            range.scale(pair.bot()->contourRange());
 
-        range.scale(bot_range);
-        range.scale(top_range);
+        if (pair.top())
+            range.scale(pair.top()->contourRange());
     }
-
-    double w = range.width();
-    double h  = range.height();
-
-    if (w == 0)
-        range.expandWidth(0.2 * h);
-    else if (h == 0)
-        range.expandHeight(0.2 * w);
-    else if (w / h < 0.2)
-        range.expandWidth(0.2 * h);
-    else if (h / w < 0.2)
-        range.expandHeight(0.2 * w);
 
     return range;
 }
