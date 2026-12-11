@@ -10,7 +10,7 @@ ResizeDialog::ResizeDialog(double width, double height, const fpoint_valid_t& C,
 
     inPct = new QDoubleSpinBox;
     inPct->setDecimals(3);
-    inPct->setRange(0, 200);
+    inPct->setRange(0.001, 200);
     inPct->setValue(100);
     inPct->setSuffix(" %");
     inPct->setSingleStep(1);    
@@ -38,7 +38,7 @@ ResizeDialog::ResizeDialog(double width, double height, const fpoint_valid_t& C,
 
     inNewSize = new QDoubleSpinBox;
     inNewSize->setDecimals(3);
-    inNewSize->setRange(0, 1000);
+    inNewSize->setRange(0.001, 1000);
     inNewSize->setValue(100);
     inNewSize->setSuffix(" " + tr("mm"));
     inNewSize->setSingleStep(1);    
