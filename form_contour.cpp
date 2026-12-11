@@ -6,10 +6,12 @@
 #include <QHeaderView>
 #include <QMessageBox>
 
+#include <QScrollBar>
+
 #include "new_cutline_dialog.h"
 #include "rotate_dialog.h"
 #include "resize_dialog.h"
-#include "contour_pass.h"
+// #include "contour_pass.h"
 #include "frect_t.h"
 #include "xml_ext.h"
 #include "layer_dialog.h"
@@ -18,7 +20,18 @@
 #include "dialog_move_seg.h"
 
 using namespace std;
-//using namespace QtCharts;
+
+static void fitTableWidth(QTableView* table)
+{
+    table->resizeColumnsToContents();
+
+    const int width = table->horizontalHeader()->length() +
+                      table->verticalHeader()->sizeHint().width() +
+                      table->verticalScrollBar()->sizeHint().width() +
+                      2 * table->frameWidth();
+
+    table->setMinimumWidth(width);
+}
 
 FormContour::FormContour(ProgramParam& par, QWidget *parent) :
     QWidget(parent),
@@ -536,6 +549,9 @@ void FormContour::setFontPointSize(int pointSize) {
         setFontPointSize(act, pointSize);
 
     m_fontSize = pointSize;
+
+    fitTableWidth(viewContours);
+    fitTableWidth(viewSegments);
 }
 
 QString FormContour::getFileName() const{
@@ -1388,7 +1404,8 @@ bool FormContour::restoreViewPos(size_t ctr_num) {
     viewSegments->setModel(new SegmentsModel(par.contours.at(ctr_num)));
     delete m;
 
-    viewSegments->resizeColumnsToContents();
+    // viewSegments->resizeColumnsToContents();
+    fitTableWidth(viewSegments);
     lineSegment->clear();
 
     if (!par.contours.empty() && ctr_num < par.contours.size()) {
@@ -1791,7 +1808,8 @@ void FormContour::initView() {
     viewContours->setModel(new ContoursModel(&par.contours));
     delete m;
 
-    viewContours->resizeColumnsToContents();
+    // viewContours->resizeColumnsToContents();
+    fitTableWidth(viewContours);
     lineContour->clear();
 
     initSegmentsView();
@@ -1812,7 +1830,8 @@ void FormContour::initSegmentsView() {
     viewSegments->setModel(new SegmentsModel(par.contours.at(m_ctr_num)));
     delete m;
 
-    viewSegments->resizeColumnsToContents();
+    // viewSegments->resizeColumnsToContents();
+    fitTableWidth(viewSegments);
     lineSegment->clear();
 }
 
