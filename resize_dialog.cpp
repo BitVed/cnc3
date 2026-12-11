@@ -7,25 +7,25 @@ ResizeDialog::ResizeDialog(double width, double height, const fpoint_valid_t& C,
     labelNewSize = new QLabel(tr("New size"));
 
     inPct = new QDoubleSpinBox;
+    inPct->setDecimals(3);
     inPct->setRange(0, 200);
     inPct->setValue(100);
     inPct->setSuffix(" %");
-    inPct->setSingleStep(1);
-    inPct->setDecimals(3);
+    inPct->setSingleStep(1);    
 
     inWidth = new QDoubleSpinBox;
+    inWidth->setDecimals(3);
     inWidth->setRange(0, 1000);
     inWidth->setValue(width);
     inWidth->setSuffix(" " + tr("mm"));
-    inWidth->setSingleStep(1);
-    inWidth->setDecimals(3);
+    inWidth->setSingleStep(1);    
 
     inHeight = new QDoubleSpinBox;
+    inHeight->setDecimals(3);
     inHeight->setRange(0, 1000);
     inHeight->setValue(height);
     inHeight->setSuffix(" " + tr("mm"));
-    inHeight->setSingleStep(1);
-    inHeight->setDecimals(3);
+    inHeight->setSingleStep(1);    
 
     inBaseSize = new QDoubleSpinBox;
     inBaseSize->setDecimals(3);
@@ -35,11 +35,11 @@ ResizeDialog::ResizeDialog(double width, double height, const fpoint_valid_t& C,
     inBaseSize->setSingleStep(1);
 
     inNewSize = new QDoubleSpinBox;
+    inNewSize->setDecimals(3);
     inNewSize->setRange(0, 1000);
     inNewSize->setValue(100);
     inNewSize->setSuffix(" " + tr("mm"));
-    inNewSize->setSingleStep(1);
-    inNewSize->setDecimals(3);
+    inNewSize->setSingleStep(1);    
 
     labelWidth->setBuddy(inWidth);
     labelHeight->setBuddy(inHeight);
@@ -91,18 +91,18 @@ ResizeDialog::ResizeDialog(double width, double height, const fpoint_valid_t& C,
     labelCy = new QLabel("y");
 
     inCx = new QDoubleSpinBox;
+    inCx->setDecimals(3);
     inCx->setRange(0, 1000);
     inCx->setValue(C.x);
     inCx->setSuffix(" " + tr("mm"));
-    inCx->setSingleStep(1);
-    inCx->setDecimals(3);
+    inCx->setSingleStep(1);    
 
     inCy = new QDoubleSpinBox;
+    inCy->setDecimals(3);
     inCy->setRange(0, 1000);
     inCy->setValue(C.y);
     inCy->setSuffix(" " + tr("mm"));
-    inCy->setSingleStep(1);
-    inCy->setDecimals(3);
+    inCy->setSingleStep(1);    
 
     labelCx->setBuddy(inCx);
     labelCy->setBuddy(inCy);
