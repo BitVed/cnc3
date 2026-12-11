@@ -1,5 +1,7 @@
 #include "resize_dialog.h"
 
+#include <algorithm>
+
 ResizeDialog::ResizeDialog(double width, double height, const fpoint_valid_t& C, QWidget* parent) : QDialog(parent) {
     labelWidth = new QLabel(tr("Width"));
     labelHeight = new QLabel(tr("Height"));
@@ -15,14 +17,14 @@ ResizeDialog::ResizeDialog(double width, double height, const fpoint_valid_t& C,
 
     inWidth = new QDoubleSpinBox;
     inWidth->setDecimals(3);
-    inWidth->setRange(0, 1000);
+    inWidth->setRange(0, std::max(1000.0, width));
     inWidth->setValue(width);
     inWidth->setSuffix(" " + tr("mm"));
     inWidth->setSingleStep(1);    
 
     inHeight = new QDoubleSpinBox;
     inHeight->setDecimals(3);
-    inHeight->setRange(0, 1000);
+    inHeight->setRange(0, std::max(1000.0, height));
     inHeight->setValue(height);
     inHeight->setSuffix(" " + tr("mm"));
     inHeight->setSingleStep(1);    
@@ -92,14 +94,14 @@ ResizeDialog::ResizeDialog(double width, double height, const fpoint_valid_t& C,
 
     inCx = new QDoubleSpinBox;
     inCx->setDecimals(3);
-    inCx->setRange(0, 1000);
+    inCx->setRange(-1000, 1000);
     inCx->setValue(C.x);
     inCx->setSuffix(" " + tr("mm"));
     inCx->setSingleStep(1);    
 
     inCy = new QDoubleSpinBox;
     inCy->setDecimals(3);
-    inCy->setRange(0, 1000);
+    inCy->setRange(-1000, 1000);
     inCy->setValue(C.y);
     inCy->setSuffix(" " + tr("mm"));
     inCy->setSingleStep(1);    
