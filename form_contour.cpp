@@ -1747,33 +1747,33 @@ void FormContour::on_actResize_triggered() {
         fpoint_t base(center.valid ? center.x : par.contours.firstBot().x, center.valid ? center.y : par.contours.firstBot().y);
 
         bool single {false};
-        ContourPair *incut {nullptr}, *pair {nullptr}, *outcut {nullptr};
+        ContourPair *leadin {nullptr}, *pair {nullptr}, *leadout {nullptr};
 
         if (par.contours.size() == 3) {
-            incut = par.contours.front();
+            leadin = par.contours.front();
             pair = par.contours.at(1);
-            outcut = par.contours.back();
+            leadout = par.contours.back();
 
-            single =    incut && outcut && pair &&
-                        incut->type()   == CONTOUR_TYPE::CUTLINE_CONTOUR &&
+            single =    leadin && pair && leadout &&
+                        leadin->type()  == CONTOUR_TYPE::CUTLINE_CONTOUR &&
                         pair->type()    == CONTOUR_TYPE::MAIN_CONTOUR &&
-                        incut->type()   == CONTOUR_TYPE::CUTLINE_CONTOUR;                    ;
+                        leadout->type() == CONTOUR_TYPE::CUTLINE_CONTOUR;
         }
 
         if (single) {
             pair->scale(pct, base);
 
-            if (!incut->botEmpty())
-                incut->bot()->back()->change_1( pair->firstBot() );
+            if (!leadin->botEmpty())
+                leadin->bot()->back()->change_1( pair->firstBot() );
 
-            if (!incut->topEmpty())
-                incut->top()->back()->change_1( pair->firstTop() );
+            if (!leadin->topEmpty())
+                leadin->top()->back()->change_1( pair->firstTop() );
 
-            if (!outcut->botEmpty())
-                outcut->bot()->front()->change_0( pair->lastBot() );
+            if (!leadout->botEmpty())
+                leadout->bot()->front()->change_0( pair->lastBot() );
 
-            if (!outcut->topEmpty())
-                outcut->top()->front()->change_0( pair->lastTop() );
+            if (!leadout->topEmpty())
+                leadout->top()->front()->change_0( pair->lastTop() );
         }
         else
             par.contours.scale(pct, base);
